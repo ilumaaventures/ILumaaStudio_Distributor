@@ -1,0 +1,123 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Universally hide noisy browser scrollbars while preserving smooth scrolling */
+html,
+body,
+#root {
+  min-height: 100%;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+::-webkit-scrollbar {
+  display: none !important;
+  width: 0px !important;
+  height: 0px !important;
+  background: transparent !important;
+}
+
+* {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+*::-webkit-scrollbar {
+  display: none !important;
+  width: 0px !important;
+  height: 0px !important;
+  background: transparent !important;
+}
+
+/* Force lowercase entry on email inputs */
+input[type="email"],
+input[name="email"] {
+  text-transform: lowercase;
+}
+
+/* ========================================================
+   ENTERPRISE SOFTWARE DARK MODE SYSTEM (ILUMAA STANDARD)
+   ======================================================== */
+html.dark {
+  color-scheme: dark;
+}
+
+html.dark body,
+html.dark #root {
+  background-color: #090d16;
+  color: #f1f5f9;
+}
+
+html.dark .bg-slate-50,
+html.dark .bg-gray-50,
+html.dark .bg-\[\#F8FAFC\],
+html.dark .bg-\[\#f8fafc\] {
+  background-color: #090d16 !important;
+}
+
+html.dark .bg-white {
+  background-color: #111827 !important;
+}
+
+html.dark .bg-white\/95,
+html.dark .bg-white\/90 {
+  background-color: rgba(17, 24, 39, 0.95) !important;
+}
+
+html.dark .bg-slate-100,
+html.dark .bg-slate-50\/80,
+html.dark .bg-slate-50\/70,
+html.dark .bg-slate-50\/60,
+html.dark .bg-slate-100\/70 {
+  background-color: #162032 !important;
+}
+
+html.dark .border-slate-100 {
+  border-color: #1e293b !important;
+}
+
+html.dark .border-slate-200,
+html.dark .border-slate-200\/80,
+html.dark .border-slate-200\/90 {
+  border-color: #24334a !important;
+}
+
+html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #1e293b !important;
+}
+
+html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="range"]):not([type="file"]),
+html.dark textarea,
+html.dark select {
+  background-color: #162032 !important;
+  color: #f8fafc !important;
+  border-color: #2a3b54 !important;
+}
+
+html.dark input:focus,
+html.dark textarea:focus,
+html.dark select:focus {
+  background-color: #1c293f !important;
+  color: #ffffff !important;
+  border-color: #3b82f6 !important;
+  outline: none !important;
+}
+
+html.dark table {
+  color: #f1f5f9;
+}
+
+html.dark thead,
+html.dark thead tr,
+html.dark th {
+  background-color: #162032 !important;
+  color: #94a3b8 !important;
+  border-color: #24334a !important;
+}
+
+html.dark tbody tr:hover {
+  background-color: rgba(30, 41, 59, 0.45) !important;
+}

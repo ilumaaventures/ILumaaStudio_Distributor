@@ -1,0 +1,286 @@
+export type OrderStatus =
+  | "Pending"
+  | "Processing"
+  | "In Transit"
+  | "Delivered"
+  | "Cancelled";
+
+export type PaymentStatus = "Paid" | "Pending" | "Credit Terms" | "Refunded";
+
+export interface OrderItemLine {
+  sku: string;
+  productName: string;
+  quantity: number;
+  unitPrice: number;
+  total: number;
+}
+
+export interface DistributorOrder {
+  id: string;
+  orderNumber: string;
+  retailer: string;
+  retailerCode?: string;
+  contact: string;
+  email?: string;
+  city: string;
+  state: string;
+  date: string;
+  itemsCount: number;
+  totalAmount: number;
+  status: OrderStatus;
+  paymentStatus: PaymentStatus;
+  warehouseHub: string;
+  notes?: string;
+  items?: OrderItemLine[];
+  isDeleted?: boolean;
+}
+
+export type StockStatus = "In Stock" | "Low Stock" | "Out of Stock";
+
+export interface InventoryItem {
+  id: string;
+  sku: string;
+  name: string;
+  category: string;
+  warehouse: string;
+  batchNumber: string;
+  inStock: number;
+  reserved: number;
+  threshold: number;
+  unitPrice: number;
+  mrp: number;
+  lastRestocked: string;
+  status: StockStatus;
+  isDeleted?: boolean;
+}
+
+export type ShipmentStatus =
+  | "Manifested"
+  | "Picked Up"
+  | "In Transit"
+  | "Out for Delivery"
+  | "Delivered"
+  | "Delayed";
+
+export interface ShipmentMilestone {
+  title: string;
+  location: string;
+  timestamp: string;
+  completed: boolean;
+}
+
+export interface Shipment {
+  id: string;
+  trackingId: string;
+  orderId: string;
+  carrier: string;
+  destination: string;
+  originHub: string;
+  dispatchDate: string;
+  expectedDate: string;
+  packages: number;
+  weightKg: number;
+  status: ShipmentStatus;
+  milestones: ShipmentMilestone[];
+}
+
+export interface NetworkNode {
+  id: string;
+  code: string;
+  name: string;
+  email?: string;
+  phone?: string;
+  role: string;
+  rank: string;
+  level: number;
+  sponsorId?: string;
+  sponsorName?: string;
+  city: string;
+  joinedAt: string;
+  status: "Active" | "Inactive" | "Pending";
+  personalVolume: number;
+  groupVolume: number;
+  overrideRate?: number;
+  commissionContribution?: number;
+  directCount: number;
+  avatarInitials: string;
+  children?: NetworkNode[];
+}
+
+export interface ReferralRecord {
+  id: string;
+  code: string;
+  inviteeName: string;
+  inviteeEmail: string;
+  inviteePhone: string;
+  city: string;
+  sentAt: string;
+  status: "Converted" | "Registered" | "Invited" | "Expired";
+  commissionEarned: number;
+  tier: string;
+  sponsorId?: string;
+  sponsorName?: string;
+}
+
+export interface TeamMember {
+  id: string;
+  nodeId?: string;
+  code: string;
+  name: string;
+  email: string;
+  phone: string;
+  region: string;
+  sponsorName?: string;
+  rank: string;
+  level: number;
+  monthlySales: number;
+  ordersCompleted: number;
+  status: "Active" | "Inactive" | "Suspended";
+  joinedDate: string;
+  kycVerified: boolean;
+}
+
+export interface WalletSummary {
+  availableBalance: number;
+  pendingClearance: number;
+  lifetimeEarnings: number;
+  thisMonthEarnings: number;
+  directCommission: number;
+  networkBonus: number;
+  rankIncentive: number;
+  bankAccount: {
+    bankName: string;
+    accountNumberMasked: string;
+    ifsc: string;
+    holderName: string;
+    verified: boolean;
+  };
+}
+
+export type TransactionType =
+  | "Commission"
+  | "Bonus"
+  | "Payout"
+  | "Order Settlement"
+  | "Adjustment";
+
+export interface WalletTransaction {
+  id: string;
+  referenceId: string;
+  date: string;
+  description: string;
+  type: TransactionType;
+  direction: "Credit" | "Debit";
+  amount: number;
+  balanceAfter: number;
+  status: "Completed" | "Pending" | "Processing" | "Failed";
+}
+
+export interface StatementRecord {
+  id: string;
+  period: string;
+  statementNo: string;
+  generatedDate: string;
+  grossEarnings: number;
+  tdsDeducted: number;
+  gstAmount: number;
+  netPayable: number;
+  payoutStatus: "Settled" | "Processing" | "Scheduled";
+}
+
+export interface MlmPerformanceData {
+  currentRank: string;
+  nextRank: string;
+  personalVolume: number;
+  personalTarget: number;
+  groupVolume: number;
+  groupTarget: number;
+  activeLegs: number;
+  qualifiedLegs: number;
+  conversionRate: number;
+  monthlyVolumeHistory: Array<{
+    month: string;
+    pv: number;
+    gv: number;
+    earnings: number;
+  }>;
+  commissionSplit: Array<{
+    source: string;
+    amount: number;
+    percentage: number;
+    color: string;
+  }>;
+}
+
+export interface RankTier {
+  id: string;
+  name: string;
+  badgeColor: string;
+  minGroupVolume: number;
+  minPersonalVolume: number;
+  minDirectPartners: number;
+  commissionRate: string;
+  rewardBonus: number;
+  perks: string[];
+  unlocked: boolean;
+  isCurrent: boolean;
+}
+
+export interface DashboardSummary {
+  totalDispatches: number;
+  dispatchesChange: string;
+  warehouseUnits: number;
+  activeSkus: number;
+  shipmentsInTransit: number;
+  arrivingToday: number;
+  fulfilledVolume: number;
+  volumeChange: string;
+  walletBalance: number;
+  networkSize: number;
+  monthlyRevenueSeries: Array<{
+    label: string;
+    dispatches: number;
+    revenue: number;
+  }>;
+}
+
+export interface NotificationItem {
+  id: string;
+  title: string;
+  message: string;
+  type: "order" | "inventory" | "shipment" | "wallet" | "network" | "system";
+  createdAt: string;
+  read: boolean;
+  link?: string;
+}
+
+export interface RecycleBinItem {
+  id: string;
+  entityType: "Order" | "Inventory SKU" | "Referral" | "Draft Report";
+  title: string;
+  subtitle: string;
+  deletedAt: string;
+  deletedBy: string;
+  payload?: unknown;
+}
+
+export interface SupportTicketPayload {
+  subject: string;
+  category: "Orders & Dispatch" | "Inventory Sync" | "Wallet & Payouts" | "Network & MLM" | "Technical Issue";
+  priority: "Low" | "Medium" | "High" | "Urgent";
+  description: string;
+}
+
+export interface DistributorSettingsState {
+  warehouseName: string;
+  warehouseCode: string;
+  gstin: string;
+  supportEmail: string;
+  dispatchCutoffTime: string;
+  lowStockAlertThreshold: number;
+  autoConfirmPrepaidOrders: boolean;
+  emailNotifications: boolean;
+  smsAlerts: boolean;
+  soundAlerts: boolean;
+  compactTables: boolean;
+}
