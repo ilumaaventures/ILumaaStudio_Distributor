@@ -27,7 +27,7 @@ jobs:
             cd /var/www/ilumaa/ILumaaStudio_Distributor
 
             echo "Pulling latest main branch..."
-            git fetch origin main
+            git fetch origin main 
             git reset --hard origin/main
 
             echo "Installing dependencies..."
