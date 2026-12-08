@@ -23,7 +23,11 @@ dist-ssr
 *.sln
 *.sw?
 .env
+<<<<<<< HEAD
 .env.local
 .env.development.local
 .env.test.local
 .env.production 
+=======
+.env.production
+>>>>>>> 8ccfacf5aa8301285bd5a3a14cbbb9e570addd11
