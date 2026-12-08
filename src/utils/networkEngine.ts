@@ -122,6 +122,15 @@ export function recalculateNetworkTree(
   const commissionContribution = Math.round(
     (node.personalVolume * overrideRate) / 100,
   );
+  const ownBizCount = Array.isArray(node.referredBusinesses)
+    ? node.referredBusinesses.length
+    : node.referredBusinessesCount || 0;
+  const teamReferredBusinessesCount =
+    ownBizCount +
+    nextChildren.reduce(
+      (sum, child) => sum + (child.teamReferredBusinessesCount || 0),
+      0,
+    );
 
   return {
     ...node,
@@ -132,6 +141,8 @@ export function recalculateNetworkTree(
     groupVolume,
     overrideRate,
     commissionContribution,
+    referredBusinessesCount: ownBizCount,
+    teamReferredBusinessesCount,
     children: nextChildren,
   };
 }

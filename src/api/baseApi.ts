@@ -1,7 +1,6 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
 
 export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
-export const DEMO_TOKEN = "ilumaa_demo_distributor_token";
 
 const baseApi = axios.create({
   baseURL: API_URL,
@@ -32,8 +31,7 @@ baseApi.interceptors.request.use(
 baseApi.interceptors.response.use(
   (response) => response,
   (error: AxiosError) => {
-    const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-    if (error.response?.status === 401 && token !== DEMO_TOKEN) {
+    if (error.response?.status === 401) {
       if (typeof window !== "undefined") {
         const isAuthRoute = window.location.pathname.includes("/login");
         if (!isAuthRoute) {

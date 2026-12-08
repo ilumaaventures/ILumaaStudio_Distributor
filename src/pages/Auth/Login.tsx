@@ -10,12 +10,11 @@ import {
   Building2,
   Sun,
   Moon,
-  Sparkles,
 } from "lucide-react";
 import toast from "react-hot-toast";
 
 import { useAppDispatch, useAppSelector } from "../../redux/store";
-import { loginDemoDistributor, loginUser } from "../../redux/authActions";
+import { loginUser } from "../../redux/authActions";
 import { useTheme } from "../../context/ThemeContext";
 import { loginSchema } from "../../schemas/distributorSchemas";
 import iconImg from "../../assets/images/icon.png";
@@ -76,12 +75,6 @@ export default function Login() {
     } catch {
       // Error stored in Redux state
     }
-  };
-
-  const handleDemoAccess = () => {
-    dispatch(loginDemoDistributor());
-    toast.success("Signed in with Demo Distributor Hub");
-    navigate(from, { replace: true });
   };
 
   return (
@@ -199,6 +192,13 @@ export default function Login() {
                         Keep me signed in
                       </span>
                     </label>
+
+                    <Link
+                      to="/forgot-password"
+                      className="font-bold text-[#004AC6] dark:text-blue-400 hover:underline"
+                    >
+                      Forgot password?
+                    </Link>
                   </div>
 
                   {(validationError || error) && (
@@ -223,15 +223,6 @@ export default function Login() {
                         <ArrowRight size={16} />
                       </>
                     )}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleDemoAccess}
-                    className="w-full flex items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs py-2.5 px-4 transition cursor-pointer"
-                  >
-                    <Sparkles size={14} className="text-[#004AC6]" />
-                    <span>Instant Demo Preview (No Backend Required)</span>
                   </button>
 
                   <div className="pt-2 text-center border-t border-slate-100 dark:border-slate-800">

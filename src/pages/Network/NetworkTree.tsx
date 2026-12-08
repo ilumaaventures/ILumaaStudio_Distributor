@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import {
   ArrowDown,
   ArrowRight,
+  Building2,
   ChevronDown,
   ChevronRight,
   GitBranch,
@@ -104,9 +105,19 @@ export default function NetworkTree() {
     [rootNode],
   );
 
+  const referredNodes = useMemo(
+    () => allNodes.filter((n) => n.level >= 1),
+    [allNodes],
+  );
+
   const levelBands = useMemo(
     () => (rootNode ? groupNodesByLevel(rootNode) : []),
     [rootNode],
+  );
+
+  const referredLevelBands = useMemo(
+    () => levelBands.filter((b) => b.level >= 1),
+    [levelBands],
   );
 
   const activeSelected = useMemo(() => {
@@ -123,8 +134,8 @@ export default function NetworkTree() {
   }, [rootNode, activeSelected]);
 
   const totalCommissionFlow = useMemo(
-    () => allNodes.reduce((sum, n) => sum + (n.commissionContribution || 0), 0),
-    [allNodes],
+    () => referredNodes.reduce((sum, n) => sum + (n.commissionContribution || 0), 0),
+    [referredNodes],
   );
 
   const handleSelectNode = (nodeId: string) => {
@@ -194,7 +205,7 @@ export default function NetworkTree() {
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
-                  {node.name}
+                  {node.level === 0 ? `${node.name} (You)` : node.name}
                 </p>
                 <p
                   className={`text-[10px] font-mono font-bold ${theme.textAccent}`}
@@ -207,7 +218,7 @@ export default function NetworkTree() {
             <span
               className={`px-1.5 py-0.5 rounded-md text-[9px] font-extrabold border shrink-0 ${theme.badgeClasses}`}
             >
-              L{node.level}
+              {node.level === 0 ? "YOU" : `L${node.level}`}
             </span>
           </div>
 
@@ -400,11 +411,11 @@ export default function NetworkTree() {
                   <span className="inline-flex items-center gap-0.5">
                     <MapPin size={10} /> {node.city}
                   </span>
-                  {node.sponsorName && (
+                  {node.level > 1 && node.sponsorName && (
                     <>
                       <span>·</span>
                       <span className="text-slate-400">
-                        Sponsor:{" "}
+                        Under:{" "}
                         <strong className="text-slate-600 dark:text-slate-300">
                           {node.sponsorName}
                         </strong>
@@ -454,10 +465,10 @@ export default function NetworkTree() {
     <div className="space-y-6">
       <PageHeader
         icon={Network}
-        title="My Network · Genealogy & Level Flow"
-        subtitle="Explore multi-level hierarchy in Visual Tree, Level-Wise Colored Flow, or Outline View"
-        count={allNodes.length}
-        countLabel="Nodes"
+        title="My Network · Referred Children & MLM Hierarchy"
+        subtitle="View your directly referred L1 partners and their multi-level downline hierarchy"
+        count={referredNodes.length}
+        countLabel="Referred Partners"
         onRefresh={() => refetch()}
         isRefreshing={isFetching}
         secondaryActions={[
@@ -480,16 +491,16 @@ export default function NetworkTree() {
       {/* KPI Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
-          label="Total Network Nodes"
-          value={allNodes.length}
-          subtext={`${levelBands.length} active levels (L0–L${Math.max(0, levelBands.length - 1)})`}
+          label="Referred Network Nodes"
+          value={referredNodes.length}
+          subtext={`${referredLevelBands.length} active child levels`}
           icon={Network}
           color="blue"
         />
         <StatCard
-          label="Direct L1 Partners"
+          label="Direct L1 Children"
           value={rootNode?.children?.length ?? 0}
-          subtext="Frontline regional hubs"
+          subtext="Partners directly referred by you"
           icon={Users}
           color="teal"
         />
@@ -501,9 +512,9 @@ export default function NetworkTree() {
           color="indigo"
         />
         <StatCard
-          label="Network Commission Flow"
+          label="Downline Commission Flow"
           value={formatCurrency(totalCommissionFlow)}
-          subtext="Combined multi-level override pool"
+          subtext="Combined L1–L4+ override contribution"
           icon={Sparkles}
           color="emerald"
         />
@@ -521,10 +532,10 @@ export default function NetworkTree() {
                 : "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
             }`}
           >
-            All Levels ({allNodes.length})
+            All Child Levels ({referredNodes.length})
           </button>
 
-          {levelBands.map((band) => {
+          {referredLevelBands.map((band) => {
             const isActive = levelFilter === band.level;
             return (
               <button
@@ -684,9 +695,18 @@ export default function NetworkTree() {
 
           {isLoading ? (
             <div className="py-16 text-center text-xs text-slate-400">
-              Loading genealogy network...
+              Loading your referred network...
             </div>
-          ) : !rootNode ? null : viewMode === "tree" ? (
+          ) : !rootNode ? (
+            <div className="py-16 text-center space-y-2">
+              <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
+                Unable to load network tree
+              </p>
+              <p className="text-xs text-slate-500">
+                Please ensure your session is active and refresh to load your referred partners.
+              </p>
+            </div>
+          ) : viewMode === "tree" ? (
             <div className="relative">
               <div
                 ref={treeViewportRef}
@@ -723,6 +743,16 @@ export default function NetworkTree() {
                     {renderVisualTree(rootNode)}
                   </div>
                 </div>
+                {(rootNode.children || []).length === 0 && (
+                  <div className="mt-6 max-w-md mx-auto text-center p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xs space-y-2">
+                    <p className="text-xs font-extrabold text-slate-900 dark:text-white">
+                      No Referred Downline Children Yet
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      Only partners referred under your code and their children appear in this tree. Share your referral link or add a direct L1 partner!
+                    </p>
+                  </div>
+                )}
               </div>
 
               {/* Floating Tree-Only Zoom Controls HUD */}
@@ -767,11 +797,16 @@ export default function NetworkTree() {
             </div>
           ) : viewMode === "levels" ? (
             <div className="space-y-4">
-              {levelBands
-                .filter(
-                  (band) => levelFilter === "ALL" || band.level === levelFilter,
-                )
-                .map((band, bandIdx, arr) => {
+              {referredLevelBands.length === 0 ? (
+                <div className="py-12 text-center text-xs text-slate-500">
+                  No referred child levels yet. Onboard a direct L1 partner to view level-wise flows.
+                </div>
+              ) : (
+                referredLevelBands
+                  .filter(
+                    (band) => levelFilter === "ALL" || band.level === levelFilter,
+                  )
+                  .map((band, bandIdx, arr) => {
                   const visibleNodes = band.nodes.filter(nodeMatchesFilter);
                   return (
                     <div key={band.level} className="space-y-3">
@@ -894,10 +929,19 @@ export default function NetworkTree() {
                       )}
                     </div>
                   );
-                })}
+                })
+              )}
             </div>
           ) : (
-            <div>{renderOutlineNode(rootNode)}</div>
+            <div>
+              {(rootNode.children || []).length === 0 ? (
+                <div className="py-12 text-center text-xs text-slate-500">
+                  No referred child partners under your hub yet.
+                </div>
+              ) : (
+                (rootNode.children || []).map((child) => renderOutlineNode(child, 0))
+              )}
+            </div>
           )}
         </div>
 
@@ -941,10 +985,10 @@ export default function NetworkTree() {
                     </button>
                   </div>
 
-                  {/* Upline Flow Path Breadcrumb */}
+                  {/* Network Flow Path from You (No Upline Parent Shown) */}
                   <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700 space-y-2">
                     <p className="text-[10px] font-bold uppercase text-slate-400">
-                      Upline Sponsor Flow Path
+                      Downline Flow Path From Your Hub
                     </p>
                     <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
                       {sponsorTrail.map((step, i) => {
@@ -959,7 +1003,7 @@ export default function NetworkTree() {
                               onClick={() => setSelectedNodeId(step.id)}
                               className={`px-2 py-0.5 rounded-md font-bold border cursor-pointer ${st.badgeClasses}`}
                             >
-                              L{step.level} {step.name.split(" ")[0]}
+                              {step.level === 0 ? "You" : `L${step.level} ${step.name.split(" ")[0]}`}
                             </button>
                             {i < sponsorTrail.length - 1 && (
                               <ArrowRight
@@ -1043,6 +1087,45 @@ export default function NetworkTree() {
                         {activeSelected.joinedAt}
                       </span>
                     </div>
+                  </div>
+
+                  {/* Referred Businesses under Selected Distributor */}
+                  <div className="p-3 rounded-xl bg-purple-50/60 dark:bg-purple-950/20 border border-purple-200/70 dark:border-purple-900/50 space-y-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-extrabold text-purple-800 dark:text-purple-300 flex items-center gap-1.5">
+                        <Building2 size={13} />
+                        Referred Businesses ({activeSelected.referredBusinesses?.length || 0})
+                      </span>
+                      <span className="text-[10px] font-bold text-purple-600">
+                        Team Total: {activeSelected.teamReferredBusinessesCount ?? 0}
+                      </span>
+                    </div>
+                    {(activeSelected.referredBusinesses || []).length > 0 ? (
+                      <div className="space-y-1.5 max-h-36 overflow-y-auto">
+                        {(activeSelected.referredBusinesses || []).map((biz) => (
+                          <div
+                            key={biz.id}
+                            className="flex items-center justify-between gap-2 text-[11px] bg-white dark:bg-slate-900 rounded-lg px-2.5 py-1.5 border border-purple-100 dark:border-purple-900/40"
+                          >
+                            <div className="min-w-0">
+                              <p className="font-bold text-slate-900 dark:text-white truncate">
+                                {biz.businessName}
+                              </p>
+                              <p className="text-[10px] text-slate-400 truncate">
+                                {biz.subdomain ? `${biz.subdomain}.studio.localhost` : biz.city || "Merchant"}
+                              </p>
+                            </div>
+                            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-emerald-100 text-emerald-700 shrink-0">
+                              {biz.status || "pending"}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-[11px] text-slate-500">
+                        No direct businesses registered under this hub yet.
+                      </p>
+                    )}
                   </div>
 
                   <button

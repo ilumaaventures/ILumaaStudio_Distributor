@@ -4,12 +4,14 @@ import ProtectedRoute from "./ProctedRoutes";
 import DashboardLayout from "../layouts/DashboardLayout";
 import Login from "../pages/Auth/Login";
 import JoinDistributor from "../pages/Auth/JoinDistributor";
+import ForgotPassword from "../pages/Auth/ForgotPassword";
 import ManageDashboard from "../pages/Dashboard/ManageDashboard";
 import NetworkTree from "../pages/Network/NetworkTree";
 import Referrals from "../pages/Network/Referrals";
 import ManageOrders from "../pages/Orders/ManageOrders";
 import ManageInventory from "../pages/Inventory/ManageInventory";
 import ProductInventoryDetails from "../pages/Inventory/ProductInventoryDetails";
+import BrowseProducts from "../pages/Inventory/BrowseProduct";
 import WalletEarnings from "../pages/Finance/WalletEarnings";
 import Transactions from "../pages/Finance/Transactions";
 import Statements from "../pages/Finance/Statements";
@@ -19,6 +21,8 @@ import Reports from "../pages/Growth/Reports";
 import Settings from "../pages/System/Settings";
 import RecycleBin from "../pages/System/RecycleBin";
 import Profile from "../pages/Profile/Profile";
+import KycVerification from "../pages/Kyc/KycVerification";
+import SupportTicketPage from "../pages/Support/SupportTicketPage";
 
 export default function AppRoute() {
   return (
@@ -26,6 +30,7 @@ export default function AppRoute() {
       {/* Public Routes */}
       <Route path="/login" element={<Login />} />
       <Route path="/join" element={<JoinDistributor />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
 
       {/* Protected Distributor Routes */}
       <Route element={<ProtectedRoute />}>
@@ -41,6 +46,7 @@ export default function AppRoute() {
           <Route path="/orders" element={<ManageOrders />} />
           <Route path="/inventory" element={<ManageInventory />} />
           <Route path="/inventory/:id" element={<ProductInventoryDetails />} />
+          <Route path="/products" element={<BrowseProducts />} />
 
           {/* Finance */}
           <Route path="/wallet" element={<WalletEarnings />} />
@@ -53,6 +59,8 @@ export default function AppRoute() {
           <Route path="/reports" element={<Reports />} />
 
           {/* System Management & Profile */}
+          <Route path="/kyc" element={<KycVerification />} />
+          <Route path="/support" element={<SupportTicketPage />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/recycle-bin" element={<RecycleBin />} />
           <Route path="/profile" element={<Profile />} />

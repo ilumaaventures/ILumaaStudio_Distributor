@@ -84,6 +84,21 @@ export interface Shipment {
   milestones: ShipmentMilestone[];
 }
 
+export interface ReferredBusinessNode {
+  id: string;
+  _id?: string;
+  businessName: string;
+  subdomain?: string;
+  status?: string;
+  verificationStatus?: string;
+  email?: string;
+  city?: string;
+  state?: string;
+  referralCode?: string;
+  referralLevel?: number;
+  createdAt?: string;
+}
+
 export interface NetworkNode {
   id: string;
   code: string;
@@ -104,12 +119,16 @@ export interface NetworkNode {
   commissionContribution?: number;
   directCount: number;
   avatarInitials: string;
+  referredBusinesses?: ReferredBusinessNode[];
+  referredBusinessesCount?: number;
+  teamReferredBusinessesCount?: number;
   children?: NetworkNode[];
 }
 
 export interface ReferralRecord {
   id: string;
   code: string;
+  inviteeType?: "PARTNER" | "BUSINESS";
   inviteeName: string;
   inviteeEmail: string;
   inviteePhone: string;
@@ -120,6 +139,25 @@ export interface ReferralRecord {
   tier: string;
   sponsorId?: string;
   sponsorName?: string;
+}
+
+export interface ReferralDashboardData {
+  myReferralCode: string;
+  distributorCode: string;
+  shareLinks: {
+    partnerJoinUrl: string;
+    businessRegisterUrl: string;
+  };
+  invites: ReferralRecord[];
+  directPartners: NetworkNode[];
+  referredBusinesses: ReferredBusinessNode[];
+  summary: {
+    totalInvites: number;
+    directPartnersCount: number;
+    referredBusinessesCount: number;
+    convertedCount: number;
+    totalReferralCommission: number;
+  };
 }
 
 export interface TeamMember {
@@ -266,9 +304,30 @@ export interface RecycleBinItem {
 
 export interface SupportTicketPayload {
   subject: string;
-  category: "Orders & Dispatch" | "Inventory Sync" | "Wallet & Payouts" | "Network & MLM" | "Technical Issue";
-  priority: "Low" | "Medium" | "High" | "Urgent";
+  category:
+    | "technical_issue"
+    | "order_issue"
+    | "billing_payment"
+    | "product_inquiry"
+    | "account_management"
+    | "general_enquiry";
+  priority: "low" | "medium" | "high" | "urgent";
   description: string;
+  referenceId?: string;
+  attachments?: Array<{ url: string; fileName?: string; fileType?: string }>;
+}
+
+export interface SupportTicketRecord {
+  _id: string;
+  ticketId: string;
+  subject: string;
+  category: string;
+  priority: string;
+  status: string;
+  message: string;
+  referenceId?: string;
+  adminNotes?: string;
+  createdAt: string;
 }
 
 export interface DistributorSettingsState {

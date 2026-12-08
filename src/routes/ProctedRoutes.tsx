@@ -4,7 +4,7 @@ import { useAppSelector } from "../redux/store";
 
 export default function ProtectedRoute() {
   const location = useLocation();
-  const { isAuthenticated, loading } = useAppSelector((state) => state.auth);
+  const { isAuthenticated, loading, user } = useAppSelector((state) => state.auth);
 
   if (loading) {
     return (
@@ -17,7 +17,13 @@ export default function ProtectedRoute() {
     );
   }
 
-  if (!isAuthenticated) {
+  const isDistributorRole = String(user?.role || "").toLowerCase() === "distributor";
+  const isUserActive =
+    user?.isActive !== false &&
+    (!user?.accountStatus || String(user.accountStatus).toLowerCase() === "active") &&
+    (!user?.status || String(user.status).toLowerCase() === "active");
+
+  if (!isAuthenticated || !user || !isDistributorRole || !isUserActive) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 

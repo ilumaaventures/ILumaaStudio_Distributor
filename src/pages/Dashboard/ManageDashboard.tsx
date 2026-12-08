@@ -1,368 +1,1053 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  LayoutDashboard,
-  ShoppingBag,
-  Boxes,
-  Truck,
-  IndianRupee,
   AlertTriangle,
+  ArrowDownRight,
   ArrowRight,
-  Plus,
-  Wallet,
+  ArrowUpRight,
+  Boxes,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  IndianRupee,
+  Link2,
   Network,
+  Package,
+  Share2,
+  ShoppingBag,
+  ShoppingCart,
   TrendingUp,
-  Download,
+  UserPlus,
+  Users,
+  Wallet,
 } from "lucide-react";
 import { useAppSelector } from "../../redux/store";
-import PageHeader from "../../components/common/PageHeader";
-import StatCard from "../../components/common/StatCard";
-import StatusBadge from "../../components/common/StatusBadge";
-import CreateOrderModal from "../../components/modals/CreateOrderModal";
 import {
-  useDashboardSummary,
-  useInventoryQuery,
-  useOrdersQuery,
-} from "../../hooks/queries/useDistributorQueries";
-import { exportToCsv, formatCurrency, formatNumber } from "../../utils/formatters";
+  LOW_STOCK_PRODUCTS_SAMPLE,
+  NETWORK_LEVELS_SAMPLE,
+  PERIOD_DATA,
+  PERIOD_LABELS,
+  RECENT_NETWORK_JOINERS_SAMPLE,
+  RECENT_ORDERS_SAMPLE,
+  RECENT_TRANSACTIONS_SAMPLE,
+  RECOMMENDED_PRODUCTS_SAMPLE,
+  type RecentOrderSample,
+  type ReportingPeriod,
+} from "../../data/dashboardMockData";
+
+const formatINR = (val: number) => `₹${val.toLocaleString("en-IN")}`;
+
+const ORDER_STATUS_STYLES: Record<RecentOrderSample["status"], string> = {
+  Processing: "bg-amber-50 text-amber-700 border-amber-200",
+  Shipped: "bg-blue-50 text-blue-700 border-blue-200",
+  Delivered: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  Cancelled: "bg-slate-100 text-slate-600 border-slate-200",
+  Returned: "bg-rose-50 text-rose-700 border-rose-200",
+};
 
 export default function ManageDashboard() {
   const { user } = useAppSelector((state) => state.auth);
-  const {
-    data: summary,
-    isLoading: summaryLoading,
-    refetch: refetchSummary,
-    isFetching,
-  } = useDashboardSummary();
-  const { data: orders = [] } = useOrdersQuery();
-  const { data: inventory = [] } = useInventoryQuery();
+  const [period, setPeriod] = useState<ReportingPeriod>("30d");
+  const [dateRange, setDateRange] = useState({
+    from: "2026-11-09",
+    to: "2026-12-08",
+  });
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
-  const [createOrderOpen, setCreateOrderOpen] = useState(false);
+  const distributorName = user?.name || "Aarav Sharma";
+  const accountStatus: "Active" | "Pending" | "Suspended" =
+    user?.isActive === false
+      ? "Suspended"
+      : String(user?.kycStatus || "").toUpperCase() === "PENDING"
+        ? "Pending"
+        : "Active";
 
-  const displayName =
-    user?.distributorProfile?.warehouseName ||
-    user?.businessProfile?.trade_name ||
-    user?.name ||
-    "ILUMAA Distributor Hub";
+  const activeData = PERIOD_DATA[period];
 
-  const recentOrders = useMemo(() => orders.slice(0, 5), [orders]);
-  const lowStockItems = useMemo(
-    () => inventory.filter((i) => i.status !== "In Stock").slice(0, 4),
-    [inventory],
+  const breakdownItems = useMemo(() => {
+    const b = activeData.earningsBreakdown;
+    const total = Math.max(1, activeData.totalEarnings);
+    return [
+      {
+        label: "Referral Commission",
+        amount: b.referralCommission,
+        pct: Math.round((b.referralCommission / total) * 100),
+        barColor: "bg-[#004AC6]",
+      },
+      {
+        label: "Retail Profit / Resale Margin",
+        amount: b.retailProfit,
+        pct: Math.round((b.retailProfit / total) * 100),
+        barColor: "bg-emerald-600",
+      },
+      {
+        label: "MLM Network Commission",
+        amount: b.networkCommission,
+        pct: Math.round((b.networkCommission / total) * 100),
+        barColor: "bg-indigo-600",
+      },
+      {
+        label: "Incentives & Rewards",
+        amount: b.incentives,
+        pct: Math.round((b.incentives / total) * 100),
+        barColor: "bg-amber-500",
+      },
+    ];
+  }, [activeData]);
+
+  const chartMax = useMemo(() => {
+    const maxVal = Math.max(
+      ...activeData.chartSeries.map((d) =>
+        Math.max(d.customerSales, d.distributorEarnings),
+      ),
+      1,
+    );
+    return Math.ceil(maxVal / 50000) * 50000;
+  }, [activeData]);
+
+  const yTicks = useMemo(
+    () => [chartMax, Math.round(chartMax * 0.66), Math.round(chartMax * 0.33), 0],
+    [chartMax],
   );
 
-  const maxRevenue = useMemo(() => {
-    if (!summary?.monthlyRevenueSeries?.length) return 1;
-    return Math.max(...summary.monthlyRevenueSeries.map((d) => d.revenue));
-  }, [summary]);
+  const chartWidth = 640;
+  const chartHeight = 230;
+  const padLeft = 56;
+  const padRight = 18;
+  const padTop = 18;
+  const padBottom = 30;
+  const plotW = chartWidth - padLeft - padRight;
+  const plotH = chartHeight - padTop - padBottom;
 
-  const handleExportSummary = () => {
-    if (!orders.length) return;
-    exportToCsv(
-      "distributor-recent-dispatches",
-      orders.map((o) => ({
-        OrderNumber: o.orderNumber,
-        Retailer: o.retailer,
-        City: o.city,
-        Date: o.date,
-        Units: o.itemsCount,
-        Amount: o.totalAmount,
-        Status: o.status,
-        Payment: o.paymentStatus,
-      })),
-    );
-  };
+  const earningsLinePoints = useMemo(() => {
+    const len = activeData.chartSeries.length;
+    return activeData.chartSeries
+      .map((pt, idx) => {
+        const x = padLeft + ((idx + 0.5) / len) * plotW;
+        const y = padTop + plotH - (pt.distributorEarnings / chartMax) * plotH;
+        return `${x},${y}`;
+      })
+      .join(" ");
+  }, [activeData.chartSeries, chartMax, plotH, plotW]);
+
+  const kpiCards = [
+    {
+      title: "Total Earnings",
+      value: formatINR(activeData.totalEarnings),
+      subtitle: "All eligible sources",
+      delta: activeData.earningsDelta,
+      icon: IndianRupee,
+      iconClass: "bg-blue-50 text-[#004AC6] border-blue-100",
+    },
+    {
+      title: "Total Sales",
+      value: activeData.totalSales.toLocaleString("en-IN"),
+      subtitle: "Customer orders generated",
+      delta: activeData.salesDelta,
+      icon: ShoppingBag,
+      iconClass: "bg-indigo-50 text-indigo-600 border-indigo-100",
+    },
+    {
+      title: "Referral Sales",
+      value: activeData.referralSales.toLocaleString("en-IN"),
+      subtitle: "Shared product link orders",
+      delta: activeData.referralDelta,
+      icon: Link2,
+      iconClass: "bg-emerald-50 text-emerald-600 border-emerald-100",
+    },
+    {
+      title: "My Network",
+      value: activeData.networkMembers.toLocaleString("en-IN"),
+      subtitle: "Total distributor members",
+      delta: activeData.networkDelta,
+      icon: Network,
+      iconClass: "bg-violet-50 text-violet-600 border-violet-100",
+    },
+    {
+      title: "Available Inventory",
+      value: activeData.availableInventory.toLocaleString("en-IN"),
+      subtitle: "Owned stock units",
+      delta: activeData.inventoryNote,
+      icon: Boxes,
+      iconClass: "bg-slate-100 text-slate-700 border-slate-200",
+    },
+    {
+      title: "Pending Payouts",
+      value: formatINR(activeData.pendingPayouts),
+      subtitle: "Awaiting settlement",
+      delta: activeData.payoutNote,
+      icon: Wallet,
+      iconClass: "bg-amber-50 text-amber-600 border-amber-100",
+    },
+  ];
+
+  const quickActions = [
+    { label: "Browse Products", to: "/products", icon: ShoppingBag },
+    { label: "Recommend Products", to: "/products", icon: Share2 },
+    { label: "Manage Inventory", to: "/inventory", icon: Boxes },
+    { label: "View Orders", to: "/orders", icon: ShoppingCart },
+    { label: "Invite Distributor", to: "/referrals", icon: UserPlus },
+    { label: "View My Network", to: "/network-tree", icon: Network },
+  ];
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        icon={LayoutDashboard}
-        title="Executive Distribution Dashboard"
-        subtitle={`Welcome back, ${displayName} · Live fulfillment, stock & network telemetry`}
-        onRefresh={() => refetchSummary()}
-        isRefreshing={isFetching}
-        secondaryActions={[
-          {
-            label: "Export CSV",
-            icon: Download,
-            onClick: handleExportSummary,
-          },
-        ]}
-        primaryAction={{
-          label: "New Dispatch Order",
-          icon: Plus,
-          onClick: () => setCreateOrderOpen(true),
-        }}
-      />
-
-      {/* KPI Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <StatCard
-          label="Total Dispatches"
-          value={summaryLoading ? "..." : formatNumber(summary?.totalDispatches)}
-          trend={summary?.dispatchesChange}
-          trendPositive
-          subtext="Wholesale & sub-hub orders"
-          icon={ShoppingBag}
-          color="blue"
-        />
-        <StatCard
-          label="Warehouse Stock"
-          value={summaryLoading ? "..." : formatNumber(summary?.warehouseUnits)}
-          subtext={`Across ${summary?.activeSkus ?? 0} active SKUs`}
-          icon={Boxes}
-          color="teal"
-        />
-        <StatCard
-          label="Shipments In Transit"
-          value={summaryLoading ? "..." : formatNumber(summary?.shipmentsInTransit)}
-          subtext={`${summary?.arrivingToday ?? 0} scheduled today`}
-          icon={Truck}
-          color="amber"
-        />
-        <StatCard
-          label="Fulfilled Volume"
-          value={summaryLoading ? "..." : formatCurrency(summary?.fulfilledVolume)}
-          trend={summary?.volumeChange}
-          trendPositive
-          subtext="Current billing cycle"
-          icon={IndianRupee}
-          color="emerald"
-        />
-      </div>
-
-      {/* Quick Operations Row: Wallet + Network + Revenue Velocity */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Monthly Revenue Velocity Chart */}
-        <div className="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-2xs">
-          <div className="flex items-center justify-between mb-5">
-            <div>
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <TrendingUp size={16} className="text-[#004AC6]" />
-                Monthly Dispatch & Revenue Velocity
-              </h2>
-              <p className="text-[11px] text-slate-500 mt-0.5">
-                6-month wholesale turnover across regional nodes
-              </p>
-            </div>
-            <Link
-              to="/reports"
-              className="text-xs font-bold text-[#004AC6] hover:underline flex items-center gap-1"
-            >
-              Full Analytics <ArrowRight size={13} />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-6 gap-3 items-end h-44 pt-4">
-            {(summary?.monthlyRevenueSeries || []).map((point) => {
-              const heightPct = Math.max(
-                18,
-                Math.round((point.revenue / maxRevenue) * 100),
-              );
-              return (
-                <div key={point.label} className="flex flex-col items-center gap-2 h-full justify-end">
-                  <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
-                    ₹{Math.round(point.revenue / 1000)}k
-                  </span>
-                  <div className="w-full max-w-[44px] bg-slate-100 dark:bg-slate-800 rounded-xl h-28 flex items-end overflow-hidden p-1">
-                    <div
-                      style={{ height: `${heightPct}%` }}
-                      className="w-full rounded-lg bg-gradient-to-t from-[#004AC6] to-blue-400 transition-all duration-500"
-                    />
-                  </div>
-                  <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
-                    {point.label}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Wallet & Network Snapshot Cards */}
-        <div className="lg:col-span-4 space-y-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-2xs">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 flex items-center justify-center">
-                  <Wallet size={18} />
-                </div>
-                <div>
-                  <p className="text-[11px] font-bold uppercase text-slate-400">
-                    Available Wallet
-                  </p>
-                  <p className="text-lg font-extrabold text-slate-900 dark:text-white">
-                    {formatCurrency(summary?.walletBalance ?? 148650)}
-                  </p>
-                </div>
-              </div>
-              <Link
-                to="/wallet"
-                className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold"
+    <div className="space-y-6 text-slate-900 dark:text-slate-100">
+      {/* 1. Welcome Header */}
+      <section className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 shadow-2xs">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                Welcome back, {distributorName}
+              </h1>
+              <span
+                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                  accountStatus === "Active"
+                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                    : accountStatus === "Pending"
+                      ? "bg-amber-50 text-amber-700 border-amber-200"
+                      : "bg-rose-50 text-rose-700 border-rose-200"
+                }`}
               >
-                Withdraw
-              </Link>
-            </div>
-            <p className="text-[11px] text-slate-500">
-              Includes direct wholesale margins + MLM override incentives
-            </p>
-          </div>
-
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-2xs">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <div className="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-600 flex items-center justify-center">
-                  <Network size={18} />
-                </div>
-                <div>
-                  <p className="text-[11px] font-bold uppercase text-slate-400">
-                    Active Downline Network
-                  </p>
-                  <p className="text-lg font-extrabold text-slate-900 dark:text-white">
-                    {summary?.networkSize ?? 24} Partners
-                  </p>
-                </div>
-              </div>
-              <Link
-                to="/network-tree"
-                className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 text-[11px] font-bold"
-              >
-                View Tree
-              </Link>
-            </div>
-            <p className="text-[11px] text-slate-500">
-              Platinum Master Rank · 71% progress toward Diamond Crown
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Bottom Grid: Recent Orders & Low Stock Alerts */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-2xs">
-          <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-            <div>
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                Recent Dispatch Orders
-              </h2>
-              <p className="text-[11px] text-slate-500">
-                Latest wholesale orders queued for warehouse fulfillment
-              </p>
-            </div>
-            <Link
-              to="/orders"
-              className="text-xs font-bold text-[#004AC6] hover:underline flex items-center gap-1"
-            >
-              Manage All <ArrowRight size={13} />
-            </Link>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead className="bg-slate-50/80 dark:bg-slate-950/50 border-b border-slate-100 dark:border-slate-800">
-                <tr className="text-[11px] font-bold uppercase text-slate-500">
-                  <th className="px-4 py-3">Order ID</th>
-                  <th className="px-4 py-3">Retailer</th>
-                  <th className="px-4 py-3">Units</th>
-                  <th className="px-4 py-3">Amount</th>
-                  <th className="px-4 py-3">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-                {recentOrders.map((ord) => (
-                  <tr key={ord.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
-                    <td className="px-4 py-3 font-mono font-bold text-[#004AC6] dark:text-blue-400">
-                      {ord.orderNumber}
-                    </td>
-                    <td className="px-4 py-3">
-                      <p className="font-bold text-slate-900 dark:text-white">
-                        {ord.retailer}
-                      </p>
-                      <p className="text-[11px] text-slate-400">
-                        {ord.city}, {ord.state}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3 font-semibold">{ord.itemsCount}</td>
-                    <td className="px-4 py-3 font-bold text-slate-900 dark:text-white">
-                      {formatCurrency(ord.totalAmount)}
-                    </td>
-                    <td className="px-4 py-3">
-                      <StatusBadge status={ord.status} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div className="lg:col-span-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-2xs flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <AlertTriangle size={17} className="text-amber-500" />
-                <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Low Stock Warnings
-                </h2>
-              </div>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                {lowStockItems.length} Alerts
+                <CheckCircle2 size={11} />
+                {accountStatus}
               </span>
             </div>
+            <p className="text-xs sm:text-sm text-slate-500 font-medium">
+              Here&apos;s an overview of your distributor business.
+            </p>
+          </div>
 
-            <div className="space-y-3">
-              {lowStockItems.map((item) => {
-                const pct = Math.min(
-                  100,
-                  Math.round((item.inStock / item.threshold) * 100),
-                );
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Reporting Period Selector */}
+            <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-1 text-xs font-semibold">
+              {(Object.keys(PERIOD_LABELS) as ReportingPeriod[]).map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setPeriod(key)}
+                  className={`px-2.5 py-1.5 rounded-lg transition cursor-pointer ${
+                    period === key
+                      ? "bg-[#004AC6] text-white shadow-2xs"
+                      : "text-slate-600 dark:text-slate-300 hover:text-slate-900"
+                  }`}
+                >
+                  {PERIOD_LABELS[key]}
+                </button>
+              ))}
+            </div>
+
+            {/* Date Range Filter */}
+            <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs">
+              <Calendar size={13} className="text-slate-400 shrink-0" />
+              <input
+                type="date"
+                aria-label="Start date"
+                value={dateRange.from}
+                onChange={(e) =>
+                  setDateRange((prev) => ({ ...prev, from: e.target.value }))
+                }
+                className="bg-transparent text-slate-700 dark:text-slate-200 font-semibold outline-none text-[11px]"
+              />
+              <span className="text-slate-400">–</span>
+              <input
+                type="date"
+                aria-label="End date"
+                value={dateRange.to}
+                onChange={(e) =>
+                  setDateRange((prev) => ({ ...prev, to: e.target.value }))
+                }
+                className="bg-transparent text-slate-700 dark:text-slate-200 font-semibold outline-none text-[11px]"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. Business Overview – 6 KPI Cards */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+        {kpiCards.map((card) => {
+          const Icon = card.icon;
+          return (
+            <div
+              key={card.title}
+              className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 shadow-2xs flex flex-col justify-between gap-3"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-xs font-bold text-slate-500">
+                  {card.title}
+                </span>
+                <div
+                  className={`w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 ${card.iconClass}`}
+                >
+                  <Icon size={15} />
+                </div>
+              </div>
+
+              <div>
+                <p className="text-xl font-black tracking-tight text-slate-900 dark:text-white">
+                  {card.value}
+                </p>
+                <p className="text-[11px] text-slate-500 font-medium mt-0.5">
+                  {card.subtitle}
+                </p>
+              </div>
+
+              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px] font-semibold text-[#004AC6] dark:text-blue-400">
+                {card.delta}
+              </div>
+            </div>
+          );
+        })}
+      </section>
+
+      {/* 3. Business Performance Chart + Earnings Breakdown */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Business Performance */}
+        <div className="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-2xs space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
+                Business Performance
+              </h2>
+              <p className="text-xs text-slate-500">
+                Sales revenue channels compared against net distributor earnings
+              </p>
+            </div>
+
+            <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-1 text-[11px] font-semibold self-start">
+              {(Object.keys(PERIOD_LABELS) as ReportingPeriod[]).map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setPeriod(key)}
+                  className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
+                    period === key
+                      ? "bg-white dark:bg-slate-900 text-[#004AC6] shadow-2xs font-bold"
+                      : "text-slate-500 hover:text-slate-800"
+                  }`}
+                >
+                  {PERIOD_LABELS[key]}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Legend */}
+          <div className="flex flex-wrap items-center gap-4 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-xs bg-[#004AC6]" />
+              Customer Sales
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-xs bg-sky-400" />
+              Referral Sales
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-xs bg-slate-300 dark:bg-slate-600" />
+              Stock Resale
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-3 h-0.5 bg-emerald-600" />
+              Distributor Earnings
+            </span>
+          </div>
+
+          {/* Clean SVG Chart */}
+          <div className="relative w-full overflow-x-auto">
+            <svg
+              viewBox={`0 0 ${chartWidth} ${chartHeight}`}
+              className="w-full min-w-[460px] h-60 select-none"
+            >
+              {/* Y Grid Lines & Axis Labels */}
+              {yTicks.map((tick) => {
+                const y = padTop + plotH - (tick / chartMax) * plotH;
                 return (
-                  <div
-                    key={item.id}
-                    className="p-3 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700 space-y-1.5"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
-                        {item.name}
-                      </p>
-                      <StatusBadge status={item.status} showDot={false} />
-                    </div>
-                    <div className="flex items-center justify-between text-[11px] text-slate-500">
-                      <span className="font-mono">{item.sku}</span>
-                      <span>
-                        <strong className="text-slate-800 dark:text-white">
-                          {item.inStock}
-                        </strong>{" "}
-                        / {item.threshold} min
-                      </span>
-                    </div>
-                    <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-                      <div
-                        style={{ width: `${pct}%` }}
-                        className={`h-full rounded-full ${
-                          item.inStock === 0 ? "bg-rose-500" : "bg-amber-500"
-                        }`}
-                      />
-                    </div>
-                  </div>
+                  <g key={tick}>
+                    <line
+                      x1={padLeft}
+                      y1={y}
+                      x2={chartWidth - padRight}
+                      y2={y}
+                      stroke="#E2E8F0"
+                      strokeDasharray="3 3"
+                    />
+                    <text
+                      x={padLeft - 8}
+                      y={y + 4}
+                      textAnchor="end"
+                      className="fill-slate-400 text-[10px] font-semibold"
+                    >
+                      {tick === 0 ? "₹0" : `₹${Math.round(tick / 1000)}k`}
+                    </text>
+                  </g>
                 );
               })}
+
+              {/* Revenue Bars */}
+              {activeData.chartSeries.map((pt, idx) => {
+                const len = activeData.chartSeries.length;
+                const groupW = plotW / len;
+                const centerX = padLeft + (idx + 0.5) * groupW;
+                const barW = Math.min(18, groupW * 0.18);
+
+                const hCust = (pt.customerSales / chartMax) * plotH;
+                const hRef = (pt.referralSales / chartMax) * plotH;
+                const hResale = (pt.stockResale / chartMax) * plotH;
+
+                return (
+                  <g
+                    key={pt.label}
+                    onMouseEnter={() => setHoveredIdx(idx)}
+                    onMouseLeave={() => setHoveredIdx(null)}
+                    className="cursor-pointer"
+                  >
+                    <rect
+                      x={centerX - barW * 1.65}
+                      y={padTop + plotH - hCust}
+                      width={barW}
+                      height={hCust}
+                      rx={3}
+                      fill="#004AC6"
+                      opacity={hoveredIdx === null || hoveredIdx === idx ? 0.92 : 0.45}
+                    />
+                    <rect
+                      x={centerX - barW * 0.5}
+                      y={padTop + plotH - hRef}
+                      width={barW}
+                      height={hRef}
+                      rx={3}
+                      fill="#38BDF8"
+                      opacity={hoveredIdx === null || hoveredIdx === idx ? 0.95 : 0.45}
+                    />
+                    <rect
+                      x={centerX + barW * 0.65}
+                      y={padTop + plotH - hResale}
+                      width={barW}
+                      height={hResale}
+                      rx={3}
+                      fill="#CBD5E1"
+                      opacity={hoveredIdx === null || hoveredIdx === idx ? 0.95 : 0.45}
+                    />
+                    <text
+                      x={centerX}
+                      y={chartHeight - 8}
+                      textAnchor="middle"
+                      className="fill-slate-500 text-[10px] font-bold"
+                    >
+                      {pt.label}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* Distributor Earnings Overlay Line */}
+              <polyline
+                fill="none"
+                stroke="#059669"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                points={earningsLinePoints}
+              />
+              {activeData.chartSeries.map((pt, idx) => {
+                const len = activeData.chartSeries.length;
+                const cx = padLeft + ((idx + 0.5) / len) * plotW;
+                const cy = padTop + plotH - (pt.distributorEarnings / chartMax) * plotH;
+                return (
+                  <circle
+                    key={`dot-${pt.label}`}
+                    cx={cx}
+                    cy={cy}
+                    r={hoveredIdx === idx ? 5.5 : 4}
+                    fill="#FFFFFF"
+                    stroke="#059669"
+                    strokeWidth="2.5"
+                  />
+                );
+              })}
+            </svg>
+
+            {/* Hover Tooltip Strip */}
+            {hoveredIdx !== null && activeData.chartSeries[hoveredIdx] && (
+              <div className="mt-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2 flex flex-wrap items-center justify-between gap-3 text-[11px]">
+                <span className="font-extrabold text-slate-900 dark:text-white">
+                  {activeData.chartSeries[hoveredIdx].label}
+                </span>
+                <span>
+                  Customer Sales:{" "}
+                  <strong>
+                    {formatINR(activeData.chartSeries[hoveredIdx].customerSales)}
+                  </strong>
+                </span>
+                <span>
+                  Referral Sales:{" "}
+                  <strong>
+                    {formatINR(activeData.chartSeries[hoveredIdx].referralSales)}
+                  </strong>
+                </span>
+                <span>
+                  Stock Resale:{" "}
+                  <strong>
+                    {formatINR(activeData.chartSeries[hoveredIdx].stockResale)}
+                  </strong>
+                </span>
+                <span className="text-emerald-700 dark:text-emerald-400">
+                  Net Earnings:{" "}
+                  <strong>
+                    {formatINR(
+                      activeData.chartSeries[hoveredIdx].distributorEarnings,
+                    )}
+                  </strong>
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Earnings Breakdown */}
+        <div className="lg:col-span-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-2xs flex flex-col justify-between space-y-5">
+          <div>
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
+                  Earnings Breakdown
+                </h2>
+                <p className="text-xs text-slate-500">
+                  {PERIOD_LABELS[period]} net distribution income
+                </p>
+              </div>
+              <TrendingUp size={18} className="text-[#004AC6]" />
+            </div>
+
+            <div className="mt-4 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700">
+              <span className="text-[11px] font-semibold text-slate-500">
+                Total Earnings
+              </span>
+              <p className="text-2xl font-black text-slate-900 dark:text-white mt-0.5">
+                {formatINR(activeData.totalEarnings)}
+              </p>
+            </div>
+
+            <div className="mt-5 space-y-4">
+              {breakdownItems.map((item) => (
+                <div key={item.label} className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-slate-700 dark:text-slate-300">
+                      {item.label}
+                    </span>
+                    <span className="font-extrabold text-slate-900 dark:text-white">
+                      {formatINR(item.amount)}
+                    </span>
+                  </div>
+                  <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full ${item.barColor}`}
+                      style={{ width: `${item.pct}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
 
           <Link
-            to="/inventory"
-            className="mt-4 w-full py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-center text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+            to="/wallet"
+            className="inline-flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 text-xs font-bold text-[#004AC6] hover:underline"
           >
-            Replenish Warehouse Stock
+            <span>View Wallet &amp; Payout Statements</span>
+            <ArrowRight size={14} />
           </Link>
         </div>
-      </div>
+      </section>
 
-      <CreateOrderModal
-        open={createOrderOpen}
-        onClose={() => setCreateOrderOpen(false)}
-      />
+      {/* 4. Quick Actions */}
+      <section className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-2xs space-y-3.5">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
+            Quick Actions
+          </h2>
+          <span className="text-[11px] font-medium text-slate-500">
+            Jump directly to core workflows
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          {quickActions.map((action) => {
+            const Icon = action.icon;
+            return (
+              <Link
+                key={action.label}
+                to={action.to}
+                className="group flex flex-col items-center justify-center gap-2 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 p-3.5 text-center hover:border-[#004AC6] hover:bg-blue-50/40 dark:hover:bg-blue-950/30 transition"
+              >
+                <div className="w-9 h-9 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[#004AC6] flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform">
+                  <Icon size={16} />
+                </div>
+                <span className="text-xs font-bold text-slate-700 dark:text-slate-200 group-hover:text-[#004AC6]">
+                  {action.label}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 5. Recent Orders */}
+      <section className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
+              Recent Orders
+            </h2>
+            <p className="text-xs text-slate-500">
+              Latest 5 referral and distributor stock resale orders
+            </p>
+          </div>
+          <Link
+            to="/orders"
+            className="inline-flex items-center gap-1 text-xs font-bold text-[#004AC6] hover:underline"
+          >
+            View All Orders <ArrowRight size={13} />
+          </Link>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <th className="py-3 px-4">Order ID</th>
+                <th className="py-3 px-3">Product</th>
+                <th className="py-3 px-3">Customer</th>
+                <th className="py-3 px-3">Order Date</th>
+                <th className="py-3 px-3">Sales Channel</th>
+                <th className="py-3 px-3">Amount</th>
+                <th className="py-3 px-4 text-right">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {RECENT_ORDERS_SAMPLE.map((ord) => (
+                <tr
+                  key={ord.id}
+                  className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors"
+                >
+                  <td className="py-3 px-4 font-mono font-bold text-[#004AC6] whitespace-nowrap">
+                    {ord.id}
+                  </td>
+                  <td className="py-3 px-3 font-semibold text-slate-800 dark:text-slate-200 max-w-[240px] truncate">
+                    {ord.product}
+                  </td>
+                  <td className="py-3 px-3 text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                    {ord.customer}
+                  </td>
+                  <td className="py-3 px-3 text-slate-500 whitespace-nowrap">
+                    {ord.date}
+                  </td>
+                  <td className="py-3 px-3 whitespace-nowrap">
+                    <span
+                      className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-[11px] font-bold border ${
+                        ord.channel === "Referral Order"
+                          ? "bg-blue-50 text-[#004AC6] border-blue-200"
+                          : "bg-indigo-50 text-indigo-700 border-indigo-200"
+                      }`}
+                    >
+                      {ord.channel}
+                    </span>
+                  </td>
+                  <td className="py-3 px-3 font-extrabold text-slate-900 dark:text-white whitespace-nowrap">
+                    {formatINR(ord.amount)}
+                  </td>
+                  <td className="py-3 px-4 text-right whitespace-nowrap">
+                    <span
+                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${ORDER_STATUS_STYLES[ord.status]}`}
+                    >
+                      {ord.status}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* 6. Product Recommendation Performance + Inventory Overview */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* My Product Recommendations */}
+        <div className="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-2xs space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
+                My Product Recommendations
+              </h2>
+              <p className="text-xs text-slate-500">
+                Link clicks and customer conversions from shared Studio URLs
+              </p>
+            </div>
+            <Link
+              to="/products"
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#004AC6] hover:underline shrink-0"
+            >
+              Browse More Products <ArrowRight size={13} />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {[
+              { label: "Recommended Products", val: "18" },
+              { label: "Total Link Clicks", val: "4,820" },
+              { label: "Orders Generated", val: "128" },
+              { label: "Conversion Rate", val: "2.66%" },
+            ].map((stat) => (
+              <div
+                key={stat.label}
+                className="rounded-xl border border-slate-200/70 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 p-3"
+              >
+                <p className="text-[11px] font-semibold text-slate-500">
+                  {stat.label}
+                </p>
+                <p className="text-lg font-black text-slate-900 dark:text-white mt-0.5">
+                  {stat.val}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            {RECOMMENDED_PRODUCTS_SAMPLE.map((item) => (
+              <div
+                key={item.id}
+                className="py-3 first:pt-1 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <img
+                    src={item.image}
+                    alt={item.name}
+                    className="w-11 h-11 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                      {item.name}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      Marketplace Price:{" "}
+                      <strong className="text-slate-700 dark:text-slate-300">
+                        {formatINR(item.price)}
+                      </strong>
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between sm:justify-end gap-4 text-xs shrink-0">
+                  <div className="text-right">
+                    <span className="block font-bold text-slate-900 dark:text-white">
+                      {item.clicks.toLocaleString("en-IN")} clicks
+                    </span>
+                    <span className="text-[11px] text-slate-500">
+                      {item.orders} orders
+                    </span>
+                  </div>
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    {item.performance}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Inventory Overview */}
+        <div className="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-2xs space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
+                Inventory Overview
+              </h2>
+              <p className="text-xs text-slate-500">
+                Owned warehouse stock &amp; replenishment alerts
+              </p>
+            </div>
+            <Link
+              to="/inventory"
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#004AC6] hover:underline shrink-0"
+            >
+              View Inventory <ArrowRight size={13} />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              { label: "Total Products", val: "32 SKUs" },
+              { label: "Available Stock", val: "1,420" },
+              { label: "Reserved Stock", val: "185" },
+              { label: "Low Stock Items", val: "4 SKUs" },
+            ].map((stat) => (
+              <div
+                key={stat.label}
+                className="rounded-xl border border-slate-200/70 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 p-3"
+              >
+                <p className="text-[11px] font-semibold text-slate-500">
+                  {stat.label}
+                </p>
+                <p className="text-lg font-black text-slate-900 dark:text-white mt-0.5">
+                  {stat.val}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div className="space-y-2.5">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-600">
+              <AlertTriangle size={12} />
+              <span>Low Stock Watchlist</span>
+            </div>
+
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+              {LOW_STOCK_PRODUCTS_SAMPLE.map((item) => (
+                <div
+                  key={item.id}
+                  className="py-2.5 first:pt-1 last:pb-0 flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {item.image ? (
+                      <img
+                        src={item.image}
+                        alt={item.name}
+                        className="w-9 h-9 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                      />
+                    ) : (
+                      <Package size={16} className="text-slate-400 shrink-0" />
+                    )}
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
+                        {item.name}
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        Available: <strong>{item.qty} units</strong>
+                      </p>
+                    </div>
+                  </div>
+
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${
+                      item.status === "Critical"
+                        ? "bg-rose-50 text-rose-700 border-rose-200"
+                        : "bg-amber-50 text-amber-700 border-amber-200"
+                    }`}
+                  >
+                    {item.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 7. Network Overview */}
+      <section className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-2xs space-y-5">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
+              My Network
+            </h2>
+            <p className="text-xs text-slate-500">
+              Downline distributor hierarchy &amp; recent partner onboarding
+            </p>
+          </div>
+          <Link
+            to="/network-tree"
+            className="inline-flex items-center gap-1 text-xs font-bold text-[#004AC6] hover:underline shrink-0"
+          >
+            View Network <ArrowRight size={13} />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {[
+            { label: "Total Network Members", val: "48", icon: Users },
+            { label: "Direct Referrals", val: "14", icon: UserPlus },
+            { label: "Active Distributors", val: "41", icon: CheckCircle2 },
+            { label: "Network Growth", val: "+14.3%", icon: TrendingUp },
+          ].map((stat) => {
+            const Icon = stat.icon;
+            return (
+              <div
+                key={stat.label}
+                className="rounded-xl border border-slate-200/70 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 p-3.5 flex items-center justify-between gap-3"
+              >
+                <div>
+                  <p className="text-[11px] font-semibold text-slate-500">
+                    {stat.label}
+                  </p>
+                  <p className="text-xl font-black text-slate-900 dark:text-white mt-0.5">
+                    {stat.val}
+                  </p>
+                </div>
+                <Icon size={18} className="text-[#004AC6] shrink-0" />
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Level-wise Distribution */}
+          <div className="lg:col-span-6 space-y-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              Level-Wise Distribution
+            </h3>
+            <div className="space-y-3">
+              {NETWORK_LEVELS_SAMPLE.map((lvl) => (
+                <div key={lvl.level} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-slate-700 dark:text-slate-300">
+                      {lvl.level}
+                    </span>
+                    <span className="font-bold text-slate-900 dark:text-white">
+                      {lvl.members} members ({lvl.active} active)
+                    </span>
+                  </div>
+                  <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-[#004AC6]"
+                      style={{ width: `${lvl.pct}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Recent Joining Activity */}
+          <div className="lg:col-span-6 space-y-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              Recent Distributor Joining Activity
+            </h3>
+            <div className="divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-200/70 dark:border-slate-800 px-3.5">
+              {RECENT_NETWORK_JOINERS_SAMPLE.map((joiner) => (
+                <div
+                  key={joiner.name}
+                  className="py-2.5 flex items-center justify-between gap-3 text-xs"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-full bg-blue-50 text-[#004AC6] font-extrabold text-[11px] flex items-center justify-center shrink-0">
+                      {joiner.name
+                        .split(" ")
+                        .map((w) => w[0])
+                        .join("")
+                        .slice(0, 2)}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-bold text-slate-900 dark:text-white truncate">
+                        {joiner.name}
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        {joiner.level} • {joiner.city} • {joiner.joined}
+                      </p>
+                    </div>
+                  </div>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${
+                      joiner.status === "Active"
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        : "bg-amber-50 text-amber-700 border-amber-200"
+                    }`}
+                  >
+                    {joiner.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 8. Recent Transactions */}
+      <section className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
+              Recent Transactions
+            </h2>
+            <p className="text-xs text-slate-500">
+              Latest commissions, resale profits, incentives, and bank payouts
+            </p>
+          </div>
+          <Link
+            to="/transactions"
+            className="inline-flex items-center gap-1 text-xs font-bold text-[#004AC6] hover:underline"
+          >
+            View Ledger <ArrowRight size={13} />
+          </Link>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <th className="py-3 px-4">Transaction ID</th>
+                <th className="py-3 px-3">Description</th>
+                <th className="py-3 px-3">Transaction Type</th>
+                <th className="py-3 px-3">Date</th>
+                <th className="py-3 px-3">Amount</th>
+                <th className="py-3 px-4 text-right">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {RECENT_TRANSACTIONS_SAMPLE.map((txn) => (
+                <tr
+                  key={txn.id}
+                  className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors"
+                >
+                  <td className="py-3 px-4 font-mono font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                    {txn.id}
+                  </td>
+                  <td className="py-3 px-3 font-medium text-slate-800 dark:text-slate-200 max-w-[280px] truncate">
+                    {txn.description}
+                  </td>
+                  <td className="py-3 px-3 whitespace-nowrap">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-semibold">
+                      {txn.type}
+                    </span>
+                  </td>
+                  <td className="py-3 px-3 text-slate-500 whitespace-nowrap">
+                    {txn.date}
+                  </td>
+                  <td className="py-3 px-3 whitespace-nowrap">
+                    <span
+                      className={`inline-flex items-center gap-1 font-extrabold ${
+                        txn.direction === "credit"
+                          ? "text-emerald-600"
+                          : "text-rose-600"
+                      }`}
+                    >
+                      {txn.direction === "credit" ? (
+                        <ArrowUpRight size={13} />
+                      ) : (
+                        <ArrowDownRight size={13} />
+                      )}
+                      {txn.direction === "credit" ? "+" : "-"}
+                      {formatINR(txn.amount)}
+                    </span>
+                  </td>
+                  <td className="py-3 px-4 text-right whitespace-nowrap">
+                    <span
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                        txn.status === "Credited" || txn.status === "Settled"
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          : "bg-amber-50 text-amber-700 border-amber-200"
+                      }`}
+                    >
+                      {txn.status === "Processing" && <Clock size={10} />}
+                      {txn.status}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 }

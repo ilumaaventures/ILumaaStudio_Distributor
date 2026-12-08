@@ -9,11 +9,13 @@ import type {
   OrderStatus,
   RankTier,
   RecycleBinItem,
+  ReferralDashboardData,
   ReferralRecord,
   Shipment,
   ShipmentStatus,
   StatementRecord,
   SupportTicketPayload,
+  SupportTicketRecord,
   TeamMember,
   WalletSummary,
   WalletTransaction,
@@ -29,8 +31,6 @@ import type {
 } from "../schemas/distributorSchemas";
 import {
   buildTeamMembersFromTree,
-  findNodeById,
-  insertChildNode,
   recalculateNetworkTree,
 } from "../utils/networkEngine";
 
@@ -338,169 +338,142 @@ export const shipmentsApi = {
 };
 
 export const networkApi = {
-  getTree: async (): Promise<NetworkNode> =>
-    withFallback(
-      async () => {
-        const res = await baseApi.get<{ data: NetworkNode }>("/distributor/network-tree");
-        if (res.data?.data) return recalculateNetworkTree(res.data.data);
-        throw new Error("Fallback");
-      },
-      () => recalculateNetworkTree(readDistributorDb().networkTree),
-    ),
+  getTree: async (): Promise<NetworkNode> => {
+    const res = await baseApi.get<{ tree?: NetworkNode; data?: NetworkNode }>(
+      "/distributors/network-tree",
+    );
+    const liveTree = res.data?.tree || res.data?.data;
+    if (liveTree && liveTree.id) {
+      const sanitized: NetworkNode = {
+        ...liveTree,
+        sponsorId: undefined,
+        sponsorName: undefined,
+      };
+      return recalculateNetworkTree(sanitized);
+    }
+    throw new Error("Network tree unavailable");
+  },
 
   addPartnerToTree: async (
     payload: AddNetworkPartnerFormValues,
   ): Promise<NetworkNode> => {
-    const db = readDistributorDb();
-    const cleanRoot = recalculateNetworkTree(db.networkTree);
-    const sponsor = findNodeById(cleanRoot, payload.sponsorId) || cleanRoot;
-    const initials = payload.name
-      .split(" ")
-      .map((w) => w[0])
-      .join("")
-      .slice(0, 2)
-      .toUpperCase();
-
-    const rank =
-      payload.tier === "Regional Lead"
-        ? "Gold"
-        : payload.tier === "Sub-Hub Partner"
-          ? "Silver"
-          : "Bronze";
-
-    const newNode: NetworkNode = {
-      id: `node-${Date.now()}`,
-      code: `DIST-${Math.floor(410 + Math.random() * 580)}`,
-      name: payload.name,
-      email: payload.email,
-      phone: payload.phone,
-      role: payload.tier,
-      rank,
-      level: sponsor.level + 1,
-      sponsorId: sponsor.id,
-      sponsorName: sponsor.name,
-      city: payload.city,
-      joinedAt: new Date().toISOString().slice(0, 10),
-      status: "Active",
-      personalVolume: payload.initialVolume,
-      groupVolume: payload.initialVolume,
-      directCount: 0,
-      avatarInitials: initials || "NP",
-      children: [],
-    };
-
-    try {
-      await baseApi.post("/distributor/network-tree/partner", newNode);
-    } catch {
-      // local fallback
+    const res = await baseApi.post<{ tree?: NetworkNode }>(
+      "/distributors/network/onboard-downline",
+      {
+        name: payload.name,
+        email: payload.email,
+        phone: payload.phone,
+        city: payload.city,
+        role: payload.tier,
+        sponsorId: payload.sponsorId,
+        personalVolume: payload.initialVolume,
+      },
+    );
+    if (res.data?.tree) {
+      const synced = recalculateNetworkTree(res.data.tree);
+      const db = readDistributorDb();
+      db.networkTree = synced;
+      db.teamMembers = buildTeamMembersFromTree(synced, db.teamMembers);
+      writeDistributorDb(db);
+      return synced;
     }
-
-    const updatedTree = insertChildNode(cleanRoot, sponsor.id, newNode);
-    db.networkTree = updatedTree;
-    db.teamMembers = buildTeamMembersFromTree(updatedTree, db.teamMembers);
-    writeDistributorDb(db);
-    return updatedTree;
+    throw new Error("Failed to onboard partner into network tree");
   },
 
-  listReferrals: async (): Promise<ReferralRecord[]> =>
-    withFallback(
-      async () => {
-        const res = await baseApi.get<{ data: ReferralRecord[] }>("/distributor/referrals");
-        if (Array.isArray(res.data?.data)) return res.data.data;
-        throw new Error("Fallback");
-      },
-      () => readDistributorDb().referrals,
-    ),
+  getReferralDashboard: async (): Promise<ReferralDashboardData> => {
+    const res = await baseApi.get<{
+      myReferralCode: string;
+      distributorCode: string;
+      shareLinks: { partnerJoinUrl: string; businessRegisterUrl: string };
+      invites: Array<Record<string, unknown>>;
+      directPartners: NetworkNode[];
+      referredBusinesses: ReferralDashboardData["referredBusinesses"];
+      summary: ReferralDashboardData["summary"];
+    }>("/distributors/referrals");
+
+    const mappedInvites: ReferralRecord[] = (res.data?.invites || []).map((inv) => ({
+      id: String(inv.id || inv._id),
+      code: String(inv.code || ""),
+      inviteeType: (inv.inviteeType as "PARTNER" | "BUSINESS") || "PARTNER",
+      inviteeName: String(inv.inviteeName || ""),
+      inviteeEmail: String(inv.inviteeEmail || ""),
+      inviteePhone: String(inv.inviteePhone || ""),
+      city: String(inv.city || ""),
+      sentAt: inv.createdAt
+        ? new Date(String(inv.createdAt)).toISOString().slice(0, 10)
+        : "",
+      status: (inv.status as ReferralRecord["status"]) || "Invited",
+      commissionEarned: Number(inv.commissionEarned || 0),
+      tier: String(inv.tier || "Associate Distributor"),
+      sponsorId: inv.sponsorNodeId ? String(inv.sponsorNodeId) : undefined,
+      sponsorName: String(inv.sponsorDisplay || inv.sponsorName || ""),
+    }));
+
+    return {
+      myReferralCode: res.data.myReferralCode,
+      distributorCode: res.data.distributorCode,
+      shareLinks: res.data.shareLinks,
+      invites: mappedInvites,
+      directPartners: res.data.directPartners || [],
+      referredBusinesses: res.data.referredBusinesses || [],
+      summary: res.data.summary,
+    };
+  },
+
+  listReferrals: async (): Promise<ReferralRecord[]> => {
+    const data = await networkApi.getReferralDashboard();
+    return data.invites;
+  },
 
   createReferral: async (payload: InviteReferralFormValues): Promise<ReferralRecord> => {
-    const db = readDistributorDb();
-    const cleanRoot = recalculateNetworkTree(db.networkTree);
-    const sponsor =
-      (payload.sponsorId && findNodeById(cleanRoot, payload.sponsorId)) || cleanRoot;
-
-    const record: ReferralRecord = {
-      id: `ref-${Date.now()}`,
-      code: `ILM-DIST-${Math.floor(9100 + Math.random() * 899)}`,
-      inviteeName: payload.inviteeName,
-      inviteeEmail: payload.inviteeEmail,
-      inviteePhone: payload.inviteePhone,
-      city: payload.city,
+    const res = await baseApi.post<{ referral: Record<string, unknown> }>(
+      "/distributors/referrals/invite",
+      {
+        inviteeType: payload.inviteeType || "PARTNER",
+        inviteeName: payload.inviteeName,
+        inviteeEmail: payload.inviteeEmail,
+        inviteePhone: payload.inviteePhone,
+        city: payload.city,
+        tier: payload.tier,
+        sponsorNodeId: payload.sponsorId,
+      },
+    );
+    const inv = res.data.referral || {};
+    return {
+      id: String(inv.id || inv._id || `ref-${Date.now()}`),
+      code: String(inv.code || ""),
+      inviteeType: (inv.inviteeType as "PARTNER" | "BUSINESS") || "PARTNER",
+      inviteeName: String(inv.inviteeName || payload.inviteeName),
+      inviteeEmail: String(inv.inviteeEmail || payload.inviteeEmail),
+      inviteePhone: String(inv.inviteePhone || payload.inviteePhone),
+      city: String(inv.city || payload.city),
       sentAt: new Date().toISOString().slice(0, 10),
-      status: "Invited",
-      commissionEarned: 0,
-      tier: payload.tier,
-      sponsorId: sponsor.id,
-      sponsorName: sponsor.name,
+      status: (inv.status as ReferralRecord["status"]) || "Invited",
+      commissionEarned: Number(inv.commissionEarned || 0),
+      tier: String(inv.tier || payload.tier),
+      sponsorName: String(inv.sponsorName || ""),
     };
-    db.referrals = [record, ...db.referrals];
-    writeDistributorDb(db);
-    return record;
   },
 
   convertReferral: async (referralId: string): Promise<ReferralRecord> => {
-    const db = readDistributorDb();
-    const ref = db.referrals.find((r) => r.id === referralId);
-    if (!ref) throw new Error("Referral not found");
-
-    const cleanRoot = recalculateNetworkTree(db.networkTree);
-    const sponsor =
-      (ref.sponsorId && findNodeById(cleanRoot, ref.sponsorId)) || cleanRoot;
-    const initials = ref.inviteeName
-      .split(" ")
-      .map((w) => w[0])
-      .join("")
-      .slice(0, 2)
-      .toUpperCase();
-
-    const bonus = 5000;
-    ref.status = "Converted";
-    ref.commissionEarned = bonus;
-
-    const newNode: NetworkNode = {
-      id: `node-${Date.now()}`,
-      code: `DIST-${Math.floor(500 + Math.random() * 490)}`,
-      name: ref.inviteeName,
-      email: ref.inviteeEmail,
-      phone: ref.inviteePhone,
-      role: ref.tier,
-      rank: ref.tier === "Regional Sub-Hub" ? "Silver" : "Bronze",
-      level: sponsor.level + 1,
-      sponsorId: sponsor.id,
-      sponsorName: sponsor.name,
-      city: ref.city,
-      joinedAt: new Date().toISOString().slice(0, 10),
-      status: "Active",
-      personalVolume: 25000,
-      groupVolume: 25000,
-      directCount: 0,
-      avatarInitials: initials || "NP",
-      children: [],
+    const res = await baseApi.post<{ referral: Record<string, unknown> }>(
+      `/distributors/referrals/${encodeURIComponent(referralId)}/place`,
+    );
+    const inv = res.data.referral || {};
+    return {
+      id: String(inv.id || inv._id || referralId),
+      code: String(inv.code || ""),
+      inviteeType: (inv.inviteeType as "PARTNER" | "BUSINESS") || "PARTNER",
+      inviteeName: String(inv.inviteeName || ""),
+      inviteeEmail: String(inv.inviteeEmail || ""),
+      inviteePhone: String(inv.inviteePhone || ""),
+      city: String(inv.city || ""),
+      sentAt: new Date().toISOString().slice(0, 10),
+      status: (inv.status as ReferralRecord["status"]) || "Registered",
+      commissionEarned: Number(inv.commissionEarned || 0),
+      tier: String(inv.tier || "District Lead"),
+      sponsorName: String(inv.sponsorName || ""),
     };
-
-    const updatedTree = insertChildNode(cleanRoot, sponsor.id, newNode);
-    db.networkTree = updatedTree;
-    db.teamMembers = buildTeamMembersFromTree(updatedTree, db.teamMembers);
-    db.wallet.availableBalance += bonus;
-    db.wallet.networkBonus += bonus;
-    db.wallet.thisMonthEarnings += bonus;
-    db.wallet.lifetimeEarnings += bonus;
-    db.transactions = [
-      {
-        id: `txn-${Date.now()}`,
-        referenceId: `REF-${Math.floor(100000 + Math.random() * 899999)}`,
-        date: new Date().toISOString().slice(0, 16).replace("T", " "),
-        description: `Partner Onboarding Bonus — ${ref.inviteeName} placed under ${sponsor.name}`,
-        type: "Bonus",
-        direction: "Credit",
-        amount: bonus,
-        balanceAfter: db.wallet.availableBalance,
-        status: "Completed",
-      },
-      ...db.transactions,
-    ];
-
-    writeDistributorDb(db);
-    return ref;
   },
 
   listTeamMembers: async (): Promise<TeamMember[]> =>
@@ -625,13 +598,49 @@ export const systemApi = {
     writeDistributorDb(db);
   },
 
-  submitSupportTicket: async (payload: SupportTicketPayload): Promise<{ ticketId: string }> => {
-    try {
-      const res = await baseApi.post<{ ticketId?: string }>("/support/tickets", payload);
-      if (res.data?.ticketId) return { ticketId: res.data.ticketId };
-    } catch {
-      // fallback ticket ID
+  submitSupportTicket: async (
+    payload: SupportTicketPayload & { name?: string; email?: string; phone?: string },
+  ): Promise<{ ticketId: string; ticket?: SupportTicketRecord }> => {
+    const res = await baseApi.post<{
+      success?: boolean;
+      ticket?: SupportTicketRecord;
+      ticketId?: string;
+    }>("/support/tickets", {
+      name: payload.name || "Distributor Partner",
+      email: payload.email || "",
+      phone: payload.phone || "",
+      subject: payload.subject,
+      category: payload.category,
+      priority: payload.priority,
+      referenceId: payload.referenceId || "",
+      message: payload.description,
+      attachments: payload.attachments || [],
+      source: "distributor_portal",
+      appSource: "ILumaaDistributor",
+    });
+    const ticketId = res.data?.ticket?.ticketId || res.data?.ticketId;
+    if (!ticketId) {
+      throw new Error("Failed to submit support ticket to server");
     }
-    return { ticketId: `TKT-${Math.floor(100000 + Math.random() * 899999)}` };
+    return { ticketId, ticket: res.data?.ticket };
+  },
+
+  listMySupportTickets: async (): Promise<SupportTicketRecord[]> => {
+    const res = await baseApi.get<{ tickets?: SupportTicketRecord[] }>("/support/my-tickets");
+    return res.data?.tickets || [];
+  },
+
+  uploadSupportFile: async (file: File): Promise<{ url: string; fileName: string; fileType: string }> => {
+    const formData = new FormData();
+    formData.append("file", file);
+    const res = await baseApi.post<{ url: string; fileName?: string; fileType?: string }>(
+      "/support/upload",
+      formData,
+    );
+    return {
+      url: res.data.url,
+      fileName: res.data.fileName || file.name,
+      fileType: res.data.fileType || file.type,
+    };
   },
 };

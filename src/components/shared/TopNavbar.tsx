@@ -21,6 +21,7 @@ import {
   AlertTriangle,
   Truck,
   Network,
+  ShoppingCart,
 } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -30,6 +31,7 @@ import { useTheme } from "../../context/ThemeContext";
 import { useLayoutStore } from "../../stores/useLayoutStore";
 import { useNotificationStore } from "../../stores/useNotificationStore";
 import { useWorkspaceStore } from "../../stores/useWorkspaceStore";
+import { useLockStockStore } from "../../stores/useLockStockStore";
 import TopbarSearch from "./TopbarSearch";
 
 const SEGMENT_LABELS: Record<string, string> = {
@@ -46,6 +48,8 @@ const SEGMENT_LABELS: Record<string, string> = {
   "mlm-performance": "MLM Performance",
   "ranks-rewards": "Ranks & Rewards",
   reports: "Reports",
+  kyc: "KYC Verification",
+  support: "Support Tickets",
   settings: "Settings",
   "recycle-bin": "Recycle Bin",
   profile: "My Profile & Warehouse",
@@ -68,6 +72,16 @@ export default function TopNavbar() {
     toggleMute,
   } = useNotificationStore();
   const { settings } = useWorkspaceStore();
+  const {
+    items: lockedItems,
+    drawerOpen: lockDrawerOpen,
+    setDrawerOpen: setLockDrawerOpen,
+  } = useLockStockStore();
+
+  const lockedTotalUnits = useMemo(
+    () => lockedItems.reduce((sum, item) => sum + item.lockedQty, 0),
+    [lockedItems],
+  );
 
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -147,7 +161,7 @@ export default function TopNavbar() {
             to="/dashboard"
             className="hover:text-[#004AC6] dark:hover:text-blue-400 transition-colors"
           >
-            Distributor Hub
+            Dashboard
           </Link>
           {pathSegments.map((segment, index) => {
             const url = `/${pathSegments.slice(0, index + 1).join("/")}`;
@@ -183,6 +197,24 @@ export default function TopNavbar() {
 
       {/* Right Action Bar */}
       <div className="flex items-center gap-2 shrink-0">
+        {lockedItems.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setLockDrawerOpen(true)}
+            className={`relative flex h-9 w-9 grid place-items-center rounded-xl border transition cursor-pointer shadow-2xs ${
+              lockDrawerOpen
+                ? "border-blue-500/50 bg-blue-50 text-[#004AC6]"
+                : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 hover:text-[#004AC6]"
+            }`}
+            title={`Locked Stock Cart (${lockedTotalUnits} units)`}
+            aria-label="Open Locked Stock Cart"
+          >
+            <ShoppingCart size={17} />
+            <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-[#004AC6] text-[10px] font-black text-white shadow-xs">
+              {lockedTotalUnits > 99 ? "99+" : lockedTotalUnits}
+            </span>
+          </button>
+        )}
         {/* Support Desk Button */}
         <button
           type="button"

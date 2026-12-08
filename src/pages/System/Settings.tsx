@@ -1,219 +1,189 @@
-import { useState } from "react";
-import { RotateCcw, Save, Settings as SettingsIcon } from "lucide-react";
-import toast from "react-hot-toast";
-import PageHeader from "../../components/common/PageHeader";
-import { useWorkspaceStore } from "../../stores/useWorkspaceStore";
-import { warehouseSettingsSchema } from "../../schemas/distributorSchemas";
-import { useTheme } from "../../context/ThemeContext";
+import { useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
+import {
+  ArrowLeft,
+  Bell,
+  ChevronRight,
+  Headset,
+  Shield,
+  Warehouse,
+  type LucideIcon,
+} from "lucide-react";
+import { useAppSelector } from "../../redux/store";
+import WarehouseOperationsSettings from "./settings/WarehouseOperationsSettings";
+import SecuritySettings from "./settings/SecuritySettings";
+import NotificationSettings from "./settings/NotificationSettings";
+import SupportTicketPage from "../Support/SupportTicketPage";
+
+interface SettingModule {
+  id: string;
+  title: string;
+  description: string;
+  icon: LucideIcon;
+  color: string;
+}
+
+const SETTING_MODULES: SettingModule[] = [
+  {
+    id: "warehouse",
+    title: "Warehouse & Operations",
+    description:
+      "Configure primary warehouse hub, GSTIN, same-day dispatch cutoff, low-stock thresholds, and portal theme.",
+    icon: Warehouse,
+    color:
+      "bg-blue-50 text-blue-600 border-blue-100 dark:bg-blue-950/40 dark:border-blue-900",
+  },
+
+  {
+    id: "security",
+    title: "Security & Authentication",
+    description:
+      "Manage password resets via OTP, login alert policies, payout safeguards, and active sessions.",
+    icon: Shield,
+    color:
+      "bg-cyan-50 text-cyan-600 border-cyan-100 dark:bg-cyan-950/40 dark:border-cyan-900",
+  },
+  {
+    id: "notifications",
+    title: "Notifications & Alerts",
+    description:
+      "Customize email dispatch digests, SMS low-stock warnings, and MLM network commission triggers.",
+    icon: Bell,
+    color:
+      "bg-amber-50 text-amber-600 border-amber-100 dark:bg-amber-950/40 dark:border-amber-900",
+  },
+  {
+    id: "support",
+    title: "Support & Helpdesk",
+    description:
+      "Raise and track operational, payout, or network support tickets with ILUMAA SuperAdmin.",
+    icon: Headset,
+    color:
+      "bg-rose-50 text-rose-600 border-rose-100 dark:bg-rose-950/40 dark:border-rose-900",
+  },
+];
 
 export default function Settings() {
-  const { settings, updateSettings, resetSettings } = useWorkspaceStore();
-  const { isDarkMode, toggleTheme } = useTheme();
-  const [form, setForm] = useState(settings);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { user } = useAppSelector((state) => state.auth);
 
-  const handleSave = (e: React.FormEvent) => {
-    e.preventDefault();
-    const parsed = warehouseSettingsSchema.safeParse(form);
-    if (!parsed.success) {
-      const nextErr: Record<string, string> = {};
-      parsed.error.issues.forEach((iss) => {
-        nextErr[String(iss.path[0] || "form")] = iss.message;
-      });
-      setErrors(nextErr);
-      toast.error("Please fix validation errors before saving");
-      return;
+  const activeTab = searchParams.get("tab") || "overview";
+
+  const handleSelectTab = (id: string) => {
+    if (id === "overview") setSearchParams({});
+    else setSearchParams({ tab: id });
+  };
+
+  const activeModuleObj = useMemo(
+    () => SETTING_MODULES.find((m) => m.id === activeTab) || null,
+    [activeTab],
+  );
+
+  const renderActiveModule = () => {
+    switch (activeTab) {
+      case "warehouse":
+        return <WarehouseOperationsSettings />;
+      case "security":
+        return <SecuritySettings />;
+      case "notifications":
+        return <NotificationSettings />;
+      case "support":
+        return <SupportTicketPage />;
+      default:
+        return null;
     }
-    setErrors({});
-    updateSettings(parsed.data);
-    toast.success("Distributor workspace settings saved");
   };
 
   return (
-    <div className="space-y-6 max-w-4xl">
-      <PageHeader
-        icon={SettingsIcon}
-        title="Workspace & Operations Settings"
-        subtitle="Configure warehouse dispatch rules, low-stock thresholds, GSTIN, and notification preferences"
-        secondaryActions={[
-          {
-            label: "Reset Defaults",
-            icon: RotateCcw,
-            onClick: () => {
-              resetSettings();
-              toast.success("Settings restored to defaults");
-            },
-          },
-        ]}
-      />
-
-      <form onSubmit={handleSave} className="space-y-5">
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-2xs space-y-4">
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-3">
-            Warehouse & Tax Configuration
-          </h2>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                Primary Warehouse Name
-              </label>
-              <input
-                type="text"
-                value={form.warehouseName}
-                onChange={(e) => setForm({ ...form, warehouseName: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-medium"
-              />
-              {errors.warehouseName && (
-                <p className="text-[11px] text-rose-600 mt-1">{errors.warehouseName}</p>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                Hub Code
-              </label>
-              <input
-                type="text"
-                value={form.warehouseCode}
-                onChange={(e) => setForm({ ...form, warehouseCode: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono uppercase"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                GSTIN Registration
-              </label>
-              <input
-                type="text"
-                value={form.gstin}
-                onChange={(e) => setForm({ ...form, gstin: e.target.value.toUpperCase() })}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono uppercase"
-              />
-              {errors.gstin && (
-                <p className="text-[11px] text-rose-600 mt-1">{errors.gstin}</p>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                Dispatch Support Email
-              </label>
-              <input
-                type="email"
-                value={form.supportEmail}
-                onChange={(e) => setForm({ ...form, supportEmail: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"
-              />
-              {errors.supportEmail && (
-                <p className="text-[11px] text-rose-600 mt-1">{errors.supportEmail}</p>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                Same-Day Dispatch Cutoff Time
-              </label>
-              <input
-                type="time"
-                value={form.dispatchCutoffTime}
-                onChange={(e) => setForm({ ...form, dispatchCutoffTime: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                Default Low Stock Alert Threshold
-              </label>
-              <input
-                type="number"
-                value={form.lowStockAlertThreshold}
-                onChange={(e) =>
-                  setForm({ ...form, lowStockAlertThreshold: Number(e.target.value) })
-                }
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-2xs space-y-4">
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-3">
-            Automation, Alerts & Interface Preferences
-          </h2>
-
-          <div className="space-y-3 text-xs">
-            {[
-              {
-                key: "autoConfirmPrepaidOrders" as const,
-                title: "Auto-Confirm Prepaid Wholesale Orders",
-                desc: "Immediately allocate warehouse stock when prepaid payment succeeds.",
-              },
-              {
-                key: "emailNotifications" as const,
-                title: "Email Dispatch & Settlement Digests",
-                desc: "Receive daily EOD shipment summaries and payout receipts via email.",
-              },
-              {
-                key: "smsAlerts" as const,
-                title: "SMS Critical Low-Stock Alerts",
-                desc: "Notify warehouse supervisor when fast-moving SKUs drop below threshold.",
-              },
-              {
-                key: "compactTables" as const,
-                title: "Compact Table Row Density",
-                desc: "Show more rows per viewport in Orders, Inventory, and Ledger tables.",
-              },
-            ].map((item) => (
-              <label
-                key={item.key}
-                className="flex items-center justify-between gap-4 p-3 rounded-xl bg-slate-50/70 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700 cursor-pointer"
-              >
-                <div>
-                  <p className="font-bold text-slate-900 dark:text-white">{item.title}</p>
-                  <p className="text-[11px] text-slate-500">{item.desc}</p>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={form[item.key]}
-                  onChange={(e) => setForm({ ...form, [item.key]: e.target.checked })}
-                  className="w-4 h-4 accent-[#004AC6] cursor-pointer"
-                />
-              </label>
-            ))}
-
-            <div className="flex items-center justify-between gap-4 p-3 rounded-xl bg-slate-50/70 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700">
-              <div>
-                <p className="font-bold text-slate-900 dark:text-white">
-                  Portal Color Theme
-                </p>
-                <p className="text-[11px] text-slate-500">
-                  Currently using {isDarkMode ? "Enterprise Dark Mode" : "Light Software Theme"}
-                </p>
-              </div>
+    <div className="space-y-6">
+      {/* Header Bar (Software Settings Style) */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2">
+            {activeTab !== "overview" && (
               <button
                 type="button"
-                onClick={toggleTheme}
-                className="px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold cursor-pointer"
+                onClick={() => handleSelectTab("overview")}
+                className="p-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-2xl shadow-2xs transition cursor-pointer mr-1"
+                title="Back to Settings Overview"
               >
-                Switch to {isDarkMode ? "Light" : "Dark"}
+                <ArrowLeft size={16} />
               </button>
-            </div>
+            )}
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+              System Settings &amp; Preferences
+            </span>
           </div>
+
+          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5 flex items-center gap-2">
+            {activeModuleObj
+              ? activeModuleObj.title
+              : "Distributor System Settings"}
+          </h1>
+          <p className="text-xs text-slate-500 font-semibold mt-1">
+            {activeModuleObj
+              ? activeModuleObj.description
+              : `Logged in as: ${user?.name || "Distributor Partner"} (${(user?.role || "DISTRIBUTOR").toUpperCase()}). Configure warehouse operations, compliance, security, and support preferences.`}
+          </p>
         </div>
 
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#004AC6] hover:bg-blue-700 text-white text-xs font-bold shadow-sm cursor-pointer"
-          >
-            <Save size={15} />
-            <span>Save Workspace Settings</span>
-          </button>
+        {/* Role & Distributor ID Pills */}
+        <div className="flex items-center gap-2 flex-wrap">
+          {user?.distributorId && (
+            <span className="px-3 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-mono font-bold text-xs rounded-full shadow-2xs">
+              ID: {user.distributorId}
+            </span>
+          )}
+          <span className="px-3 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs rounded-full shadow-2xs">
+            Role:{" "}
+            <strong className="text-indigo-600 dark:text-indigo-400 uppercase">
+              {user?.role || "Distributor"}
+            </strong>
+          </span>
         </div>
-      </form>
+      </div>
+
+      {/* Content Area */}
+      {activeTab === "overview" || !activeModuleObj ? (
+        <div className="space-y-8">
+          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {SETTING_MODULES.map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleSelectTab(item.id)}
+                  className="group rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 text-left shadow-2xs transition-all hover:-translate-y-1 hover:border-indigo-400 dark:hover:border-indigo-500 hover:shadow-md cursor-pointer flex flex-col justify-between"
+                >
+                  <div>
+                    <div
+                      className={`mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border ${item.color}`}
+                    >
+                      <Icon size={24} />
+                    </div>
+
+                    <h3 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">
+                      {item.title}
+                    </h3>
+
+                    <p className="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400 font-semibold">
+                      {item.description}
+                    </p>
+                  </div>
+
+                  <div className="mt-6 flex items-center text-xs font-extrabold text-indigo-600 dark:text-indigo-400 group-hover:translate-x-1 transition-transform">
+                    Configure Settings
+                    <ChevronRight size={16} className="ml-1" />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        <div className="pt-1">{renderActiveModule()}</div>
+      )}
     </div>
   );
 }

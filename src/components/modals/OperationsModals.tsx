@@ -173,6 +173,7 @@ export function ReferralInviteModal({
   const createReferral = useCreateReferralMutation();
   const allNodes = rootTree ? flattenNetworkTree(rootTree) : [];
   const [form, setForm] = useState({
+    inviteeType: "PARTNER" as "PARTNER" | "BUSINESS",
     inviteeName: "",
     inviteeEmail: "",
     inviteePhone: "",
@@ -180,8 +181,9 @@ export function ReferralInviteModal({
     tier: "Associate Distributor" as
       | "Associate Distributor"
       | "Regional Sub-Hub"
-      | "Retail Partner",
-    sponsorId: rootTree?.id || "node-root",
+      | "Retail Partner"
+      | "Merchant Business",
+    sponsorId: rootTree?.id || "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -199,12 +201,13 @@ export function ReferralInviteModal({
     setErrors({});
     await createReferral.mutateAsync(parsed.data);
     setForm({
+      inviteeType: "PARTNER",
       inviteeName: "",
       inviteeEmail: "",
       inviteePhone: "",
       city: "",
       tier: "Associate Distributor",
-      sponsorId: rootTree?.id || "node-root",
+      sponsorId: rootTree?.id || "",
     });
     onClose();
   };
@@ -213,10 +216,32 @@ export function ReferralInviteModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Invite Partner to Distributor Network"
+      title="Invite Partner or Business to MLM Network"
       subtitle="Send a tracked onboarding invitation linked to your MLM sponsor tree"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="grid grid-cols-2 gap-2">
+          {(["PARTNER", "BUSINESS"] as const).map((kind) => (
+            <button
+              key={kind}
+              type="button"
+              onClick={() =>
+                setForm({
+                  ...form,
+                  inviteeType: kind,
+                  tier: kind === "BUSINESS" ? "Merchant Business" : "Associate Distributor",
+                })
+              }
+              className={`py-2 px-3 rounded-xl border text-xs font-bold transition cursor-pointer ${
+                form.inviteeType === kind
+                  ? "border-[#004AC6] bg-blue-50/70 dark:bg-blue-950/40 text-[#004AC6]"
+                  : "border-slate-200 dark:border-slate-700 text-slate-500"
+              }`}
+            >
+              {kind === "PARTNER" ? "Distributor Partner" : "Merchant Business"}
+            </button>
+          ))}
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
@@ -294,7 +319,8 @@ export function ReferralInviteModal({
                   tier: e.target.value as
                     | "Associate Distributor"
                     | "Regional Sub-Hub"
-                    | "Retail Partner",
+                    | "Retail Partner"
+                    | "Merchant Business",
                 })
               }
               className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold"
@@ -302,6 +328,7 @@ export function ReferralInviteModal({
               <option value="Associate Distributor">Associate Distributor</option>
               <option value="Regional Sub-Hub">Regional Sub-Hub</option>
               <option value="Retail Partner">Retail Partner</option>
+              <option value="Merchant Business">Merchant Business</option>
             </select>
           </div>
 

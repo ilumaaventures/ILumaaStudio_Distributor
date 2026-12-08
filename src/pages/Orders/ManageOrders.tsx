@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Clock,
   Truck,
+  Package,
 } from "lucide-react";
 import PageHeader from "../../components/common/PageHeader";
 import StatCard from "../../components/common/StatCard";
@@ -24,17 +25,28 @@ import {
 } from "../../hooks/queries/useDistributorQueries";
 import type { DistributorOrder } from "../../types/distributor";
 import { exportToCsv, formatCurrency } from "../../utils/formatters";
+import { useNavigate } from "react-router-dom";
 
 export default function ManageOrders() {
-  const { data: orders = [], isLoading, refetch, isFetching } = useOrdersQuery();
+  const navigate = useNavigate();
+  const {
+    data: orders = [],
+    isLoading,
+    refetch,
+    isFetching,
+  } = useOrdersQuery();
   const archiveOrder = useArchiveOrderMutation();
 
   const [search, setSearch] = useState("");
   const [statusTab, setStatusTab] = useState("All");
   const [paymentFilter, setPaymentFilter] = useState("All");
   const [createModalOpen, setCreateModalOpen] = useState(false);
-  const [selectedOrder, setSelectedOrder] = useState<DistributorOrder | null>(null);
-  const [archiveTarget, setArchiveTarget] = useState<DistributorOrder | null>(null);
+  const [selectedOrder, setSelectedOrder] = useState<DistributorOrder | null>(
+    null,
+  );
+  const [archiveTarget, setArchiveTarget] = useState<DistributorOrder | null>(
+    null,
+  );
 
   const filteredOrders = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -178,6 +190,11 @@ export default function ManageOrders() {
         isRefreshing={isFetching}
         secondaryActions={[
           { label: "Export CSV", icon: Download, onClick: handleExport },
+          {
+            label: "Browse Products",
+            icon: Package,
+            onClick: () => navigate("/products"),
+          },
         ]}
         primaryAction={{
           label: "Create Order",

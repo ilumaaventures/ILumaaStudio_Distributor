@@ -12,7 +12,17 @@ export interface UserProfile {
   businessName?: string;
   tradeName?: string;
   status?: string;
-  kycStatus?: "verified" | "pending" | "in_review" | "rejected" | string;
+  isActive?: boolean;
+  accountStatus?: string;
+  registrationStatus?: "DRAFT" | "SUBMITTED" | "UNDER_REVIEW" | "APPROVED" | "REJECTED" | string;
+  kycStatus?: "NOT_SUBMITTED" | "PENDING" | "UNDER_REVIEW" | "VERIFIED" | "REJECTED" | "verified" | "pending" | "in_review" | "rejected" | string;
+  level?: number;
+  welcomeDetails?: {
+    welcomeTitle?: string;
+    welcomeMessage?: string;
+    welcomeSentAt?: string;
+    approvalWelcomeSentAt?: string;
+  };
   permissions?: string[];
   specialPermissions?: string[];
   distributorProfile?: {

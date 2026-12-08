@@ -28,8 +28,14 @@ export function buildAttributionToken(
 ): string {
   const seed = hashSeed(`${distributorCode}:${product.id}:${product.sku}`);
   const hex = seed.toString(36).toUpperCase().padStart(6, "0").slice(0, 6);
-  const skuTag = product.sku.replace(/[^A-Z0-9]/gi, "").slice(-4).toUpperCase();
-  const distTag = distributorCode.replace(/[^A-Z0-9]/gi, "").slice(-3).toUpperCase();
+  const skuTag = product.sku
+    .replace(/[^A-Z0-9]/gi, "")
+    .slice(-4)
+    .toUpperCase();
+  const distTag = distributorCode
+    .replace(/[^A-Z0-9]/gi, "")
+    .slice(-3)
+    .toUpperCase();
   return `SLK-${distTag}-${skuTag}-${hex}`;
 }
 
@@ -85,11 +91,16 @@ export function buildStudioProductLink(
   const seed = hashSeed(`${product.id}:${distributorId}`);
   const clicks = 140 + (seed % 460);
   const views = Math.round(clicks * 1.45);
-  const conversions = Math.max(4, Math.round(clicks * (0.06 + (seed % 7) * 0.01)));
+  const conversions = Math.max(
+    4,
+    Math.round(clicks * (0.06 + (seed % 7) * 0.01)),
+  );
   const revenueAttributed = conversions * product.unitPrice;
   const marginPct =
     product.mrp > 0
-      ? Number((((product.mrp - product.unitPrice) / product.mrp) * 100).toFixed(1))
+      ? Number(
+          (((product.mrp - product.unitPrice) / product.mrp) * 100).toFixed(1),
+        )
       : 22;
   const pvPerUnit = Math.max(10, Math.round(product.unitPrice * 0.65));
 

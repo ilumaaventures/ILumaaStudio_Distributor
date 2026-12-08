@@ -65,14 +65,15 @@ export const createShipmentSchema = z.object({
 export type CreateShipmentFormValues = z.infer<typeof createShipmentSchema>;
 
 export const inviteReferralSchema = z.object({
-  inviteeName: z.string().trim().min(2, "Partner full name is required"),
+  inviteeType: z.enum(["PARTNER", "BUSINESS"]).default("PARTNER").optional(),
+  inviteeName: z.string().trim().min(2, "Partner or business name is required"),
   inviteeEmail: z.string().trim().email("Enter a valid email address"),
   inviteePhone: z
     .string()
     .trim()
     .min(10, "Enter a valid 10-digit phone number"),
   city: z.string().trim().min(2, "City / Territory is required"),
-  tier: z.enum(["Associate Distributor", "Regional Sub-Hub", "Retail Partner"]),
+  tier: z.enum(["Associate Distributor", "Regional Sub-Hub", "Retail Partner", "Merchant Business"]),
   sponsorId: z.string().trim().optional(),
 });
 export type InviteReferralFormValues = z.infer<typeof inviteReferralSchema>;
@@ -124,18 +125,20 @@ export type WarehouseSettingsFormValues = z.infer<
 >;
 
 export const supportTicketSchema = z.object({
-  subject: z.string().trim().min(5, "Subject must be at least 5 characters"),
+  subject: z.string().trim().min(4, "Subject must be at least 4 characters"),
   category: z.enum([
-    "Orders & Dispatch",
-    "Inventory Sync",
-    "Wallet & Payouts",
-    "Network & MLM",
-    "Technical Issue",
+    "technical_issue",
+    "order_issue",
+    "billing_payment",
+    "product_inquiry",
+    "account_management",
+    "general_enquiry",
   ]),
-  priority: z.enum(["Low", "Medium", "High", "Urgent"]),
+  priority: z.enum(["low", "medium", "high", "urgent"]),
+  referenceId: z.string().trim().max(80).optional(),
   description: z
     .string()
     .trim()
-    .min(15, "Please describe the issue in at least 15 characters"),
+    .min(10, "Please describe the issue in at least 10 characters"),
 });
 export type SupportTicketFormValues = z.infer<typeof supportTicketSchema>;

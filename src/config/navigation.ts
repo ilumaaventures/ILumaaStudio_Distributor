@@ -57,18 +57,18 @@ export const DISTRIBUTOR_NAV_GROUPS: NavGroupConfig[] = [
     title: "COMMERCE",
     items: [
       {
-        label: "Orders & Sales",
-        to: "/orders",
-        icon: ShoppingCart,
-        description: "Wholesale retailer dispatches & invoices",
-        keywords: ["sales", "b2b", "dispatch", "invoice"],
-      },
-      {
         label: "Inventory",
         to: "/inventory",
         icon: Boxes,
         description: "Warehouse SKU stock, reserves & restock",
         keywords: ["stock", "sku", "warehouse", "batch"],
+      },
+      {
+        label: "Orders & Sales",
+        to: "/orders",
+        icon: ShoppingCart,
+        description: "Wholesale retailer dispatches & invoices",
+        keywords: ["sales", "b2b", "dispatch", "invoice"],
       },
     ],
   },

@@ -135,7 +135,10 @@ export default function ManageInventory() {
           return (
             <div className="flex items-center gap-1.5 max-w-[230px]">
               <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-900/60 min-w-0 flex-1">
-                <Link2 size={11} className="text-indigo-600 dark:text-indigo-400 shrink-0" />
+                <Link2
+                  size={11}
+                  className="text-indigo-600 dark:text-indigo-400 shrink-0"
+                />
                 <span
                   className="text-[10px] font-mono font-semibold text-indigo-800 dark:text-indigo-200 truncate"
                   title={linkMeta.url}
@@ -242,9 +245,8 @@ export default function ManageInventory() {
     <div className="space-y-6">
       <PageHeader
         icon={Boxes}
-        title="Warehouse Inventory & Stock"
+        title="My Inventory & Stock"
         subtitle="Track real-time stock balances, reserve allocations, and inter-hub transfers"
-        count={inventory.length}
         countLabel="SKUs"
         onRefresh={() => refetch()}
         isRefreshing={isFetching}
@@ -267,6 +269,11 @@ export default function ManageInventory() {
                   StudioReferralUrl: buildStudioProductLink(i, user).url,
                 })),
               ),
+          },
+          {
+            label: "Browse Products",
+            icon: PackageCheck,
+            onClick: () => navigate("/products"),
           },
         ]}
         primaryAction={{

@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
+  Building2,
   CheckCircle2,
   Copy,
   ExternalLink,
@@ -20,7 +21,7 @@ import StatusBadge from "../../components/common/StatusBadge";
 import { ReferralInviteModal } from "../../components/modals/OperationsModals";
 import {
   useConvertReferralMutation,
-  useReferralsQuery,
+  useReferralDashboardQuery,
 } from "../../hooks/queries/useDistributorQueries";
 import { useAppSelector } from "../../redux/store";
 import type { ReferralRecord } from "../../types/distributor";
@@ -29,15 +30,42 @@ import { buildDistributorJoinUrl } from "../../utils/studioLinks";
 
 export default function Referrals() {
   const { user } = useAppSelector((state) => state.auth);
-  const { data: referrals = [], isLoading, refetch, isFetching } = useReferralsQuery();
+  const {
+    data: referralDashboard,
+    isLoading,
+    refetch,
+    isFetching,
+  } = useReferralDashboardQuery();
   const convertReferral = useConvertReferralMutation();
+
+  const referrals = useMemo(
+    () => referralDashboard?.invites || [],
+    [referralDashboard],
+  );
+  const referredBusinesses = useMemo(
+    () => referralDashboard?.referredBusinesses || [],
+    [referralDashboard],
+  );
+  const directPartners = useMemo(
+    () => referralDashboard?.directPartners || [],
+    [referralDashboard],
+  );
 
   const [search, setSearch] = useState("");
   const [statusTab, setStatusTab] = useState("All");
   const [inviteOpen, setInviteOpen] = useState(false);
 
-  const referralCode = user?.referralCode || "ILM-AARAV-001";
-  const referralLink = buildDistributorJoinUrl(referralCode);
+  const referralCode =
+    referralDashboard?.myReferralCode ||
+    user?.referralCode ||
+    user?.distributorId ||
+    "";
+  const referralLink =
+    referralDashboard?.shareLinks?.partnerJoinUrl ||
+    buildDistributorJoinUrl(referralCode);
+  const businessReferralLink =
+    referralDashboard?.shareLinks?.businessRegisterUrl ||
+    `https://dashboard.localhost:5173/register-business?ref=${encodeURIComponent(referralCode)}`;
 
   const copyText = (value: string, label: string) => {
     navigator.clipboard?.writeText(value);
@@ -122,20 +150,25 @@ export default function Referrals() {
         header: "Network Action",
         enableSorting: false,
         cell: ({ row }) =>
-          row.original.status !== "Converted" ? (
+          row.original.inviteeType === "BUSINESS" ? (
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-purple-600">
+              <Building2 size={12} />
+              <span>{row.original.status === "Converted" ? "Business Linked" : "Business Invite"}</span>
+            </span>
+          ) : row.original.status !== "Converted" && row.original.status !== "Registered" ? (
             <button
               type="button"
               disabled={convertReferral.isPending}
               onClick={() => convertReferral.mutate(row.original.id)}
               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 text-[11px] font-bold cursor-pointer disabled:opacity-50"
-              title="Approve KYC and place node into Network Tree"
+              title="Place partner node into Network Tree for KYC review"
             >
               <GitBranch size={12} />
-              <span>Onboard to Tree</span>
+              <span>Place Partner in Tree</span>
             </button>
           ) : (
             <span className="text-[11px] font-semibold text-slate-400">
-              Active in Tree
+              Placed in Tree
             </span>
           ),
       },
@@ -173,18 +206,27 @@ export default function Referrals() {
           </p>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-wrap">
           <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono text-slate-700 dark:text-slate-200">
-            <span className="truncate max-w-[260px]">{referralLink}</span>
+            <span className="truncate max-w-[220px]">{referralLink}</span>
             <button
               type="button"
-              onClick={() => copyText(referralLink, "Referral link")}
+              onClick={() => copyText(referralLink, "Partner referral link")}
               className="p-1 text-[#004AC6] hover:bg-blue-50 rounded-md cursor-pointer"
-              title="Copy link"
+              title="Copy partner referral link"
             >
               <Copy size={14} />
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={() => copyText(businessReferralLink, "Business registration referral link")}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-purple-200 dark:border-purple-900 bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 hover:bg-purple-100 text-xs font-bold cursor-pointer"
+          >
+            <Building2 size={14} />
+            <span>Copy Business Link</span>
+          </button>
 
           <button
             type="button"
@@ -205,7 +247,7 @@ export default function Referrals() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
         <StatCard
           label="Total Invitations"
           value={referrals.length}
@@ -213,10 +255,16 @@ export default function Referrals() {
           color="blue"
         />
         <StatCard
-          label="Converted Partners"
-          value={convertedCount}
+          label="Direct Partners"
+          value={referralDashboard?.summary?.directPartnersCount ?? convertedCount}
           icon={CheckCircle2}
           color="emerald"
+        />
+        <StatCard
+          label="Referred Businesses"
+          value={referredBusinesses.length}
+          icon={Building2}
+          color="amber"
         />
         <StatCard
           label="Referral Bonuses Earned"
@@ -253,6 +301,110 @@ export default function Referrals() {
       />
 
       <DataTable data={filtered} columns={columns} loading={isLoading} />
+
+      {/* Direct Referred Distributor Partners Section */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-2xs space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+              <Users size={16} className="text-[#004AC6]" />
+              <span>Distributor Partners Referred by You</span>
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              All distributor partners who joined using your referral code or were directly onboarded under your node
+            </p>
+          </div>
+          <span className="px-2.5 py-1 rounded-full text-xs font-extrabold bg-blue-50 dark:bg-blue-950/40 text-[#004AC6] dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+            {directPartners.length} Partners
+          </span>
+        </div>
+
+        {directPartners.length === 0 ? (
+          <p className="text-xs text-slate-500 py-4">
+            No distributor partners have registered under your referral code yet.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {directPartners.map((partner) => (
+              <div
+                key={partner.id}
+                className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 space-y-1.5"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
+                      {partner.name}
+                    </p>
+                    <p className="text-[11px] text-slate-500 truncate">
+                      {partner.email} · {partner.city || "India"}
+                    </p>
+                  </div>
+                  <StatusBadge status={partner.status || "Pending"} />
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1">
+                  <span className="font-mono font-bold text-[#004AC6]">
+                    {partner.code}
+                  </span>
+                  <span>
+                    L{partner.level} · {partner.rank}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Referred Businesses Section */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-2xs space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+              <Building2 size={16} className="text-purple-600" />
+              <span>Businesses Registered With Your Referral Code</span>
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Merchant businesses linked to your MLM distributor level for ongoing override tracking
+            </p>
+          </div>
+          <span className="px-2.5 py-1 rounded-full text-xs font-extrabold bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
+            {referredBusinesses.length} Linked
+          </span>
+        </div>
+
+        {referredBusinesses.length === 0 ? (
+          <p className="text-xs text-slate-500 py-4">
+            No businesses have registered using your referral code yet. Share your Business Referral Link above to onboard merchants!
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {referredBusinesses.map((biz) => (
+              <div
+                key={biz.id}
+                className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 space-y-1.5"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
+                      {biz.businessName}
+                    </p>
+                    <p className="text-[11px] text-slate-500 truncate">
+                      {biz.subdomain ? `${biz.subdomain}.studio.localhost` : biz.email}
+                    </p>
+                  </div>
+                  <StatusBadge status={biz.status || "pending"} />
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1">
+                  <span>{biz.city || "India"}</span>
+                  <span className="font-mono font-bold text-purple-600">
+                    L{biz.referralLevel ?? 1} · {biz.referralCode}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       <ReferralInviteModal open={inviteOpen} onClose={() => setInviteOpen(false)} />
     </div>

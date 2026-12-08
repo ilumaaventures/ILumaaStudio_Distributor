@@ -6,40 +6,17 @@ import {
   logout,
 } from "./authReducer";
 import { loginService, getProfile, logoutService } from "../api/authApi";
-import { DEMO_TOKEN, extractApiError } from "../api/baseApi";
+import { extractApiError } from "../api/baseApi";
 import type { LoginCredentials, UserProfile } from "../types/auth";
 
-export const DEMO_DISTRIBUTOR_USER: UserProfile = {
-  id: "dist-demo-001",
-  name: "Aarav Mehta",
-  email: "distributor@ilumaa.com",
-  phone: "+91 98765 43210",
-  role: "distributor",
-  distributorId: "DIST-001",
-  referralCode: "ILM-AARAV-001",
-  rank: "Platinum Master",
-  status: "active",
-  kycStatus: "verified",
-  distributorProfile: {
-    warehouseName: "ILumaa Central Distribution Hub",
-    warehouseCode: "HUB-DEL-01",
-    warehouseLocation: "Plot 45, Okhla Industrial Area Phase III, New Delhi - 110020",
-    gstin: "07AAACI1122D1Z8",
-    contactNumber: "+91 98765 43210",
-    city: "New Delhi",
-    state: "Delhi",
-    pincode: "110020",
-    region: "North India Hub",
-    tier: "Platinum Master",
-  },
-  businessProfile: {
-    legal_business_name: "ILumaa Logistics & Retail Private Limited",
-    trade_name: "ILumaa Central Distribution Hub",
-    businessName: "ILumaa Central Distribution Hub",
-    email: "distributor@ilumaa.com",
-    phone: "+91 98765 43210",
-    kycStatus: "verified",
-  },
+const isValidActiveDistributor = (user: UserProfile | null | undefined): boolean => {
+  if (!user) return false;
+  const roleOk = String(user.role || "").toLowerCase() === "distributor";
+  const accountActive =
+    user.isActive !== false &&
+    (!user.accountStatus || String(user.accountStatus).toLowerCase() === "active") &&
+    (!user.status || String(user.status).toLowerCase() === "active");
+  return roleOk && accountActive;
 };
 
 const extractPermissionNames = (arr: unknown[] | undefined): string[] => {
@@ -62,21 +39,21 @@ export const loadUser = () => async (dispatch: AppDispatch) => {
     return null;
   }
 
-  if (token === DEMO_TOKEN) {
-    dispatch(
-      loginSuccess({
-        user: DEMO_DISTRIBUTOR_USER,
-        token: DEMO_TOKEN,
-        permissions: ["manage_orders", "manage_inventory", "manage_shipments", "manage_wallet"],
-      }),
-    );
-    return DEMO_DISTRIBUTOR_USER;
-  }
-
   try {
     dispatch(loginStart());
     const profileResponse = await getProfile();
     const user: UserProfile = profileResponse?.data || profileResponse || {};
+
+    if (!isValidActiveDistributor(user)) {
+      localStorage.removeItem("token");
+      dispatch(
+        loginFailure(
+          "Access restricted to active approved Distributor accounts only.",
+        ),
+      );
+      dispatch(logout());
+      return null;
+    }
 
     const permissions = Array.from(
       new Set([
@@ -108,6 +85,16 @@ export const loginUser = (credentials: LoginCredentials) => async (dispatch: App
     const token = response.token;
     const user = (response.user || response) as UserProfile;
 
+    if (!isValidActiveDistributor(user)) {
+      localStorage.removeItem("token");
+      const denyMsg =
+        String(user.role || "").toLowerCase() !== "distributor"
+          ? "Access denied. Only active Distributor accounts can sign in here."
+          : "Your distributor account is inactive or awaiting SuperAdmin KYC approval.";
+      dispatch(loginFailure(denyMsg));
+      throw new Error(denyMsg);
+    }
+
     localStorage.setItem("token", token);
 
     const permissions = Array.from(
@@ -134,24 +121,23 @@ export const loginUser = (credentials: LoginCredentials) => async (dispatch: App
   }
 };
 
-export const loginDemoDistributor = () => (dispatch: AppDispatch) => {
-  localStorage.setItem("token", DEMO_TOKEN);
-  dispatch(
-    loginSuccess({
-      user: DEMO_DISTRIBUTOR_USER,
-      token: DEMO_TOKEN,
-      permissions: ["manage_orders", "manage_inventory", "manage_shipments", "manage_wallet"],
-    }),
-  );
-  return DEMO_DISTRIBUTOR_USER;
-};
+export const hydrateDistributorSession =
+  (token: string, user: UserProfile) => (dispatch: AppDispatch) => {
+    if (!token || !isValidActiveDistributor(user)) return null;
+    localStorage.setItem("token", token);
+    dispatch(
+      loginSuccess({
+        user,
+        token,
+        permissions: extractPermissionNames(user.permissions),
+      }),
+    );
+    return user;
+  };
 
 export const logoutUser = () => async (dispatch: AppDispatch) => {
-  const token = localStorage.getItem("token");
   try {
-    if (token !== DEMO_TOKEN) {
-      await logoutService();
-    }
+    await logoutService();
   } catch {
     // ignore
   } finally {

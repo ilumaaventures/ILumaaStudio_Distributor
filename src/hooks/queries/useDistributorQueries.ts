@@ -29,6 +29,8 @@ export const queryKeys = {
   shipments: ["distributor", "shipments"] as const,
   networkTree: ["distributor", "network-tree"] as const,
   referrals: ["distributor", "referrals"] as const,
+  referralDashboard: ["distributor", "referral-dashboard"] as const,
+  mySupportTickets: ["distributor", "support-tickets"] as const,
   team: ["distributor", "team"] as const,
   wallet: ["distributor", "wallet"] as const,
   transactions: ["distributor", "transactions"] as const,
@@ -202,12 +204,28 @@ export function useReferralsQuery() {
   });
 }
 
+export function useReferralDashboardQuery() {
+  return useQuery({
+    queryKey: queryKeys.referralDashboard,
+    queryFn: networkApi.getReferralDashboard,
+  });
+}
+
+export function useMySupportTicketsQuery(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.mySupportTickets,
+    queryFn: systemApi.listMySupportTickets,
+    enabled,
+  });
+}
+
 export function useCreateReferralMutation() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (payload: InviteReferralFormValues) => networkApi.createReferral(payload),
     onSuccess: (ref) => {
       qc.invalidateQueries({ queryKey: queryKeys.referrals });
+      qc.invalidateQueries({ queryKey: queryKeys.referralDashboard });
       toast.success(`Invite dispatched to ${ref.inviteeName}`);
     },
     onError: (err) => toast.error(extractApiError(err, "Failed to send invite")),
@@ -220,14 +238,15 @@ export function useConvertReferralMutation() {
     mutationFn: (referralId: string) => networkApi.convertReferral(referralId),
     onSuccess: (ref) => {
       qc.invalidateQueries({ queryKey: queryKeys.referrals });
+      qc.invalidateQueries({ queryKey: queryKeys.referralDashboard });
       qc.invalidateQueries({ queryKey: queryKeys.networkTree });
       qc.invalidateQueries({ queryKey: queryKeys.team });
       qc.invalidateQueries({ queryKey: queryKeys.wallet });
       qc.invalidateQueries({ queryKey: queryKeys.transactions });
       qc.invalidateQueries({ queryKey: queryKeys.dashboard });
-      toast.success(`${ref.inviteeName} onboarded into Network Tree (+₹5,000 bonus)`);
+      toast.success(`${ref.inviteeName} placed into Network Tree for KYC activation`);
     },
-    onError: (err) => toast.error(extractApiError(err, "Failed to convert referral")),
+    onError: (err) => toast.error(extractApiError(err, "Failed to place referral partner")),
   });
 }
 
@@ -320,9 +339,13 @@ export function useDeleteRecycleItemMutation() {
 }
 
 export function useSubmitSupportTicketMutation() {
+  const qc = useQueryClient();
   return useMutation({
-    mutationFn: (payload: SupportTicketPayload) => systemApi.submitSupportTicket(payload),
+    mutationFn: (
+      payload: SupportTicketPayload & { name?: string; email?: string; phone?: string },
+    ) => systemApi.submitSupportTicket(payload),
     onSuccess: (res) => {
+      qc.invalidateQueries({ queryKey: queryKeys.mySupportTickets });
       toast.success(`Support ticket ${res.ticketId} submitted`);
     },
     onError: (err) => toast.error(extractApiError(err, "Unable to submit ticket")),
