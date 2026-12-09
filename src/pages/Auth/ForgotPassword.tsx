@@ -111,7 +111,8 @@ export default function ForgotPassword() {
       setLoading(true);
       const res = await resetPassword(resetToken, formData.password);
       toast.success(
-        res?.message || "Password reset successfully! Please login with your new password.",
+        res?.message ||
+          "Password reset successfully! Please login with your new password.",
       );
       navigate("/login");
     } catch (err) {
@@ -128,12 +129,13 @@ export default function ForgotPassword() {
         <Link to="/login" className="flex items-center gap-2.5">
           <img
             src={iconImg}
-            alt="ILUMAA Distributor"
+            alt="ILUMAA Studio Logo"
             className="w-8 h-8 rounded-lg object-cover shadow-sm bg-white dark:bg-slate-800"
           />
           <div>
             <h1 className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-lg">
-              ILUMAA<span className="text-[#0f766e] dark:text-teal-400">Distributor</span>
+              ILUMAA
+              <span className="text-[#0f766e] dark:text-teal-400">Studio</span>
             </h1>
           </div>
         </Link>
@@ -149,7 +151,11 @@ export default function ForgotPassword() {
             className="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 cursor-pointer"
             title="Toggle Theme"
           >
-            {isDarkMode ? <Sun size={15} className="text-amber-400" /> : <Moon size={15} />}
+            {isDarkMode ? (
+              <Sun size={15} className="text-amber-400" />
+            ) : (
+              <Moon size={15} />
+            )}
           </button>
         </div>
       </header>
@@ -163,7 +169,10 @@ export default function ForgotPassword() {
               {/* Step indicator & Back link */}
               <div className="flex items-center justify-between mb-6 sm:mb-8">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 rounded-full text-xs font-bold shadow-2xs">
-                  <ShieldCheck size={14} className="text-emerald-600 dark:text-emerald-400" />
+                  <ShieldCheck
+                    size={14}
+                    className="text-emerald-600 dark:text-emerald-400"
+                  />
                   <span>Step {step} of 3</span>
                 </span>
 
@@ -183,8 +192,8 @@ export default function ForgotPassword() {
                     Forgot Password?
                   </h1>
                   <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm font-medium mt-1.5 mb-6 leading-relaxed">
-                    Enter your registered distributor email address and we'll send a secure
-                    OTP verification code.
+                    Enter your registered distributor email address and we'll
+                    send a secure OTP verification code.
                   </p>
 
                   <form onSubmit={handleSendOTP} className="space-y-4">
@@ -193,7 +202,10 @@ export default function ForgotPassword() {
                         Email Address
                       </label>
                       <div className="relative flex items-center bg-[#f0f4ff]/50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus-within:border-emerald-500 focus-within:bg-white dark:focus-within:bg-slate-800 rounded-2xl px-3.5 py-3 transition shadow-2xs">
-                        <Mail size={18} className="text-slate-400 mr-2.5 shrink-0" />
+                        <Mail
+                          size={18}
+                          className="text-slate-400 mr-2.5 shrink-0"
+                        />
                         <input
                           type="email"
                           name="email"
@@ -247,7 +259,10 @@ export default function ForgotPassword() {
                         Verification Code (OTP)
                       </label>
                       <div className="relative flex items-center bg-[#f0f4ff]/50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus-within:border-emerald-500 focus-within:bg-white dark:focus-within:bg-slate-800 rounded-2xl px-3.5 py-3 transition shadow-2xs">
-                        <KeyRound size={18} className="text-slate-400 mr-2.5 shrink-0" />
+                        <KeyRound
+                          size={18}
+                          className="text-slate-400 mr-2.5 shrink-0"
+                        />
                         <input
                           type="text"
                           name="otp"
@@ -306,7 +321,8 @@ export default function ForgotPassword() {
                     Set New Password
                   </h1>
                   <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm font-medium mt-1.5 mb-6 leading-relaxed">
-                    Create a strong, unique password for your distributor hub account.
+                    Create a strong, unique password for your distributor hub
+                    account.
                   </p>
 
                   <form onSubmit={handleResetPassword} className="space-y-4">
@@ -315,7 +331,10 @@ export default function ForgotPassword() {
                         New Password
                       </label>
                       <div className="relative flex items-center bg-[#f0f4ff]/50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus-within:border-emerald-500 focus-within:bg-white dark:focus-within:bg-slate-800 rounded-2xl px-3.5 py-3 transition shadow-2xs">
-                        <Lock size={18} className="text-slate-400 mr-2.5 shrink-0" />
+                        <Lock
+                          size={18}
+                          className="text-slate-400 mr-2.5 shrink-0"
+                        />
                         <input
                           type={showPassword ? "text" : "password"}
                           name="password"
@@ -330,7 +349,11 @@ export default function ForgotPassword() {
                           onClick={() => setShowPassword(!showPassword)}
                           className="text-slate-400 hover:text-slate-600 focus:outline-none p-1 cursor-pointer"
                         >
-                          {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                          {showPassword ? (
+                            <EyeOff size={16} />
+                          ) : (
+                            <Eye size={16} />
+                          )}
                         </button>
                       </div>
                     </div>
@@ -340,7 +363,10 @@ export default function ForgotPassword() {
                         Confirm New Password
                       </label>
                       <div className="relative flex items-center bg-[#f0f4ff]/50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus-within:border-emerald-500 focus-within:bg-white dark:focus-within:bg-slate-800 rounded-2xl px-3.5 py-3 transition shadow-2xs">
-                        <Lock size={18} className="text-slate-400 mr-2.5 shrink-0" />
+                        <Lock
+                          size={18}
+                          className="text-slate-400 mr-2.5 shrink-0"
+                        />
                         <input
                           type={showConfirmPassword ? "text" : "password"}
                           name="confirmPassword"
@@ -352,10 +378,16 @@ export default function ForgotPassword() {
                         />
                         <button
                           type="button"
-                          onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                          onClick={() =>
+                            setShowConfirmPassword(!showConfirmPassword)
+                          }
                           className="text-slate-400 hover:text-slate-600 focus:outline-none p-1 cursor-pointer"
                         >
-                          {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                          {showConfirmPassword ? (
+                            <EyeOff size={16} />
+                          ) : (
+                            <Eye size={16} />
+                          )}
                         </button>
                       </div>
                     </div>
@@ -385,7 +417,10 @@ export default function ForgotPassword() {
             {/* Footer Text */}
             <p className="text-center text-xs text-slate-500 dark:text-slate-400 mt-6 pt-2">
               Remember your password?{" "}
-              <Link to="/login" className="font-bold text-[#135d4e] dark:text-emerald-400 hover:underline">
+              <Link
+                to="/login"
+                className="font-bold text-[#135d4e] dark:text-emerald-400 hover:underline"
+              >
                 Log In
               </Link>
             </p>
@@ -404,7 +439,8 @@ export default function ForgotPassword() {
 
       {/* Footer */}
       <footer className="text-center py-2 text-[11px] text-slate-400 shrink-0">
-        &copy; {new Date().getFullYear()} ILumaa Distributor Network. All rights reserved.
+        &copy; {new Date().getFullYear()} ILumaa Distributor Network. All rights
+        reserved.
       </footer>
     </div>
   );

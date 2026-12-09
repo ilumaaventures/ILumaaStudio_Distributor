@@ -46,19 +46,31 @@ const TARGET_TIERS = [
     name: "Local Retail Stockist",
     investment: 25000,
     rate: "12% Direct + 1.5% Flow",
-    perks: ["50+ Fast-Moving SKUs", "Studio Referral URLs", "Local Territory Protection"],
+    perks: [
+      "50+ Fast-Moving SKUs",
+      "Studio Referral URLs",
+      "Local Territory Protection",
+    ],
   },
   {
     name: "District Distribution Lead",
     investment: 75000,
     rate: "15% Direct + 2.5%–4% Flow",
-    perks: ["District Warehouse Code", "B2B Credit Line ₹2.5L", "Onboard Stockists Under You"],
+    perks: [
+      "District Warehouse Code",
+      "B2B Credit Line ₹2.5L",
+      "Onboard Stockists Under You",
+    ],
   },
   {
     name: "State Sub-Hub",
     investment: 250000,
     rate: "18% Direct + Up to 7% Flow",
-    perks: ["Multi-District Dispatch Hub", "Credit Line ₹10L+", "Priority Factory Allocation"],
+    perks: [
+      "Multi-District Dispatch Hub",
+      "Credit Line ₹10L+",
+      "Priority Factory Allocation",
+    ],
   },
 ];
 
@@ -74,7 +86,9 @@ export default function JoinDistributor() {
   const { isDarkMode, toggleTheme } = useTheme();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [distributorType, setDistributorType] = useState<"INDIVIDUAL" | "BUSINESS">("BUSINESS");
+  const [distributorType, setDistributorType] = useState<
+    "INDIVIDUAL" | "BUSINESS"
+  >("BUSINESS");
   const [onboardingMode, setOnboardingMode] = useState<"referral" | "direct">(
     searchParams.get("ref") ? "referral" : "direct",
   );
@@ -181,7 +195,10 @@ export default function JoinDistributor() {
     const timer = setTimeout(async () => {
       try {
         setCheckingPin(true);
-        const res = await checkTerritoryAvailabilityService(cleanPin, formData.targetTier);
+        const res = await checkTerritoryAvailabilityService(
+          cleanPin,
+          formData.targetTier,
+        );
         if (active && res?.serviceable) {
           setAvailability(res);
         }
@@ -233,7 +250,9 @@ export default function JoinDistributor() {
 
   const validateStep1 = (): boolean => {
     if (onboardingMode === "referral" && !formData.referralCode.trim()) {
-      toast.error("Please enter a sponsor referral code or switch to Direct Registration.");
+      toast.error(
+        "Please enter a sponsor referral code or switch to Direct Registration.",
+      );
       return false;
     }
     if (onboardingMode === "referral" && !sponsor) {
@@ -405,7 +424,10 @@ export default function JoinDistributor() {
     }
   };
 
-  const handleOtpKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+  const handleOtpKeyDown = (
+    index: number,
+    e: React.KeyboardEvent<HTMLInputElement>,
+  ) => {
     if (e.key === "Backspace" && !otpCode[index] && index > 0) {
       document.getElementById(`distributor-otp-input-${index - 1}`)?.focus();
     }
@@ -414,14 +436,18 @@ export default function JoinDistributor() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateStep3()) return;
-    if (!isEmailVerified || verifiedEmail !== formData.email.trim().toLowerCase()) {
+    if (
+      !isEmailVerified ||
+      verifiedEmail !== formData.email.trim().toLowerCase()
+    ) {
       toast.error("Please verify your email address via OTP first.");
       setStep(1);
       return;
     }
 
     const tierSpec =
-      TARGET_TIERS.find((t) => t.name === formData.targetTier) || TARGET_TIERS[1];
+      TARGET_TIERS.find((t) => t.name === formData.targetTier) ||
+      TARGET_TIERS[1];
     const cleanAcc = formData.bankAccountNumber.replace(/\D/g, "");
     const maskedAcc = `XXXXXX${cleanAcc.slice(-4)}`;
 
@@ -441,7 +467,10 @@ export default function JoinDistributor() {
           distributorType === "BUSINESS"
             ? formData.businessName.trim()
             : formData.fullName.trim(),
-        entityType: distributorType === "BUSINESS" ? formData.entityType : "Proprietorship",
+        entityType:
+          distributorType === "BUSINESS"
+            ? formData.entityType
+            : "Proprietorship",
         email: formData.email.trim().toLowerCase(),
         phone: formData.phone.trim(),
         password: formData.password.trim(),
@@ -456,7 +485,8 @@ export default function JoinDistributor() {
         kyc: {
           panNumber: formData.panNumber.trim().toUpperCase(),
           panVerified: true,
-          gstExempt: distributorType === "INDIVIDUAL" ? true : formData.gstExempt,
+          gstExempt:
+            distributorType === "INDIVIDUAL" ? true : formData.gstExempt,
           gstin:
             distributorType === "BUSINESS" && !formData.gstExempt
               ? formData.gstin.trim().toUpperCase()
@@ -471,12 +501,16 @@ export default function JoinDistributor() {
 
       let isAuthed = false;
       if (res?.token && res?.user) {
-        isAuthed = Boolean(dispatch(hydrateDistributorSession(res.token, res.user)));
+        isAuthed = Boolean(
+          dispatch(hydrateDistributorSession(res.token, res.user)),
+        );
       }
 
       setSubmittedData({
         distributorCode:
-          res?.user?.distributorId || res?.distributor?.distributorCode || "DIST-NEW",
+          res?.user?.distributorId ||
+          res?.distributor?.distributorCode ||
+          "DIST-NEW",
         ownReferralCode:
           res?.user?.referralCode || res?.distributor?.ownReferralCode || "",
         welcomeMessage:
@@ -486,7 +520,9 @@ export default function JoinDistributor() {
       });
       toast.success("Distributor registration submitted!");
     } catch (err) {
-      toast.error(extractApiError(err, "Unable to complete distributor registration."));
+      toast.error(
+        extractApiError(err, "Unable to complete distributor registration."),
+      );
     } finally {
       setLoading(false);
     }
@@ -504,7 +540,10 @@ export default function JoinDistributor() {
               className="w-9 h-9 rounded-xl object-contain bg-white dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700"
             />
             <h1 className="text-base sm:text-lg font-black tracking-tight">
-              ILUMAA<span className="text-[#135d4e] dark:text-emerald-400">Distributor</span>
+              ILUMAA
+              <span className="text-[#135d4e] dark:text-emerald-400">
+                Studio
+              </span>
             </h1>
           </div>
 
@@ -515,7 +554,11 @@ export default function JoinDistributor() {
               className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 cursor-pointer"
               title="Toggle Theme"
             >
-              {isDarkMode ? <Sun size={16} className="text-amber-400" /> : <Moon size={16} />}
+              {isDarkMode ? (
+                <Sun size={16} className="text-amber-400" />
+              ) : (
+                <Moon size={16} />
+              )}
             </button>
             <Link
               to="/login"
@@ -552,12 +595,16 @@ export default function JoinDistributor() {
               {submittedData.ownReferralCode && (
                 <p>
                   <strong>Your Referral Code:</strong>{" "}
-                  <span className="font-mono font-bold">{submittedData.ownReferralCode}</span>
+                  <span className="font-mono font-bold">
+                    {submittedData.ownReferralCode}
+                  </span>
                 </p>
               )}
               <p>
                 <strong>Account Type:</strong>{" "}
-                {distributorType === "BUSINESS" ? "Business Distributor Hub" : "Individual Partner"}
+                {distributorType === "BUSINESS"
+                  ? "Business Distributor Hub"
+                  : "Individual Partner"}
               </p>
             </div>
 
@@ -620,7 +667,8 @@ export default function JoinDistributor() {
                         Multi-Tier Commission Flow
                       </h4>
                       <p className="text-[11px] text-slate-500 mt-0.5">
-                        Earn direct distributor overrides plus L1–L4 partner &amp; merchant commissions.
+                        Earn direct distributor overrides plus L1–L4 partner
+                        &amp; merchant commissions.
                       </p>
                     </div>
                   </div>
@@ -634,7 +682,8 @@ export default function JoinDistributor() {
                         Automated Territory Routing
                       </h4>
                       <p className="text-[11px] text-slate-500 mt-0.5">
-                        PIN-code hub assignment and instant Studio catalog attribution links.
+                        PIN-code hub assignment and instant Studio catalog
+                        attribution links.
                       </p>
                     </div>
                   </div>
@@ -647,13 +696,34 @@ export default function JoinDistributor() {
               {/* Stepper Progress Bar */}
               <div className="mb-8 border-b border-slate-100 dark:border-slate-800 pb-6">
                 <div className="flex items-center justify-between text-xs font-semibold text-slate-500 mb-3">
-                  <span className={step >= 1 ? "text-[#135d4e] dark:text-emerald-400 font-bold" : ""}>
+                  <span
+                    className={
+                      step >= 1
+                        ? "text-[#135d4e] dark:text-emerald-400 font-bold"
+                        : ""
+                    }
+                  >
                     1. Account &amp; Channel
                   </span>
-                  <span className={step >= 2 ? "text-[#135d4e] dark:text-emerald-400 font-bold" : ""}>
-                    2. {distributorType === "BUSINESS" ? "Business & Territory" : "Address & Territory"}
+                  <span
+                    className={
+                      step >= 2
+                        ? "text-[#135d4e] dark:text-emerald-400 font-bold"
+                        : ""
+                    }
+                  >
+                    2.{" "}
+                    {distributorType === "BUSINESS"
+                      ? "Business & Territory"
+                      : "Address & Territory"}
                   </span>
-                  <span className={step >= 3 ? "text-[#135d4e] dark:text-emerald-400 font-bold" : ""}>
+                  <span
+                    className={
+                      step >= 3
+                        ? "text-[#135d4e] dark:text-emerald-400 font-bold"
+                        : ""
+                    }
+                  >
                     3. Tax, Bank &amp; Tier
                   </span>
                 </div>
@@ -665,7 +735,10 @@ export default function JoinDistributor() {
                 </div>
               </div>
 
-              <form onSubmit={handleSubmit} className="space-y-6 text-xs font-medium">
+              <form
+                onSubmit={handleSubmit}
+                className="space-y-6 text-xs font-medium"
+              >
                 {/* STEP 1: Account & Channel */}
                 {step === 1 && (
                   <div className="space-y-5">
@@ -746,7 +819,10 @@ export default function JoinDistributor() {
                           Sponsor Referral Code *
                         </label>
                         <div className="relative">
-                          <Award size={16} className="absolute left-3.5 top-3 text-slate-400" />
+                          <Award
+                            size={16}
+                            className="absolute left-3.5 top-3 text-slate-400"
+                          />
                           <input
                             type="text"
                             name="referralCode"
@@ -766,7 +842,8 @@ export default function JoinDistributor() {
                           <div className="mt-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5">
                             <CheckCircle2 size={13} className="shrink-0" />
                             <span>
-                              Verified Sponsor: {sponsor.name} ({sponsor.distributorId}) · {sponsor.zone} Zone
+                              Verified Sponsor: {sponsor.name} (
+                              {sponsor.distributorId}) · {sponsor.zone} Zone
                             </span>
                           </div>
                         )}
@@ -781,7 +858,10 @@ export default function JoinDistributor() {
                             : "Full Name *"}
                         </label>
                         <div className="relative">
-                          <UserRound size={16} className="absolute left-3.5 top-3 text-slate-400" />
+                          <UserRound
+                            size={16}
+                            className="absolute left-3.5 top-3 text-slate-400"
+                          />
                           <input
                             type="text"
                             name="fullName"
@@ -799,7 +879,8 @@ export default function JoinDistributor() {
                             Email Address *
                           </label>
                           {isEmailVerified &&
-                          verifiedEmail === formData.email.trim().toLowerCase() ? (
+                          verifiedEmail ===
+                            formData.email.trim().toLowerCase() ? (
                             <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 bg-emerald-50 border border-emerald-200/60 px-2 py-0.5 rounded-md">
                               <CheckCircle2 size={12} /> Verified
                             </span>
@@ -810,7 +891,10 @@ export default function JoinDistributor() {
                           )}
                         </div>
                         <div className="relative">
-                          <Mail size={16} className="absolute left-3.5 top-3 text-slate-400" />
+                          <Mail
+                            size={16}
+                            className="absolute left-3.5 top-3 text-slate-400"
+                          />
                           <input
                             type="email"
                             name="email"
@@ -827,7 +911,10 @@ export default function JoinDistributor() {
                           Mobile Number *
                         </label>
                         <div className="relative">
-                          <Phone size={16} className="absolute left-3.5 top-3 text-slate-400" />
+                          <Phone
+                            size={16}
+                            className="absolute left-3.5 top-3 text-slate-400"
+                          />
                           <input
                             type="tel"
                             name="phone"
@@ -844,7 +931,10 @@ export default function JoinDistributor() {
                           Portal Password (min 6 chars) *
                         </label>
                         <div className="relative">
-                          <Lock size={16} className="absolute left-3.5 top-3 text-slate-400" />
+                          <Lock
+                            size={16}
+                            className="absolute left-3.5 top-3 text-slate-400"
+                          />
                           <input
                             type={showPassword ? "text" : "password"}
                             name="password"
@@ -858,7 +948,11 @@ export default function JoinDistributor() {
                             onClick={() => setShowPassword((v) => !v)}
                             className="absolute right-3 top-3 text-slate-400 cursor-pointer"
                           >
-                            {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                            {showPassword ? (
+                              <EyeOff size={15} />
+                            ) : (
+                              <Eye size={15} />
+                            )}
                           </button>
                         </div>
                       </div>
@@ -891,10 +985,14 @@ export default function JoinDistributor() {
                             <span>Sending OTP...</span>
                           </>
                         ) : isEmailVerified &&
-                          verifiedEmail === formData.email.trim().toLowerCase() ? (
+                          verifiedEmail ===
+                            formData.email.trim().toLowerCase() ? (
                           <>
                             <span>
-                              Continue to {distributorType === "BUSINESS" ? "Business & Territory" : "Address & Territory"}
+                              Continue to{" "}
+                              {distributorType === "BUSINESS"
+                                ? "Business & Territory"
+                                : "Address & Territory"}
                             </span>
                             <ArrowRight size={16} />
                           </>
@@ -947,10 +1045,18 @@ export default function JoinDistributor() {
                               onChange={handleChange}
                               className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-[#f0f4ff]/30 dark:bg-slate-800 px-3.5 py-2.5 outline-none focus:border-[#135d4e] cursor-pointer"
                             >
-                              <option value="Proprietorship">Proprietorship</option>
-                              <option value="Partnership Firm">Partnership Firm</option>
-                              <option value="LLP">Limited Liability Partnership (LLP)</option>
-                              <option value="Private Limited">Private Limited Company</option>
+                              <option value="Proprietorship">
+                                Proprietorship
+                              </option>
+                              <option value="Partnership Firm">
+                                Partnership Firm
+                              </option>
+                              <option value="LLP">
+                                Limited Liability Partnership (LLP)
+                              </option>
+                              <option value="Private Limited">
+                                Private Limited Company
+                              </option>
                             </select>
                           </div>
                         </>
@@ -963,7 +1069,10 @@ export default function JoinDistributor() {
                             : "Residential / Operations Address *"}
                         </label>
                         <div className="relative">
-                          <MapPin size={16} className="absolute left-3.5 top-3 text-slate-400" />
+                          <MapPin
+                            size={16}
+                            className="absolute left-3.5 top-3 text-slate-400"
+                          />
                           <input
                             type="text"
                             name="address"
@@ -1026,7 +1135,8 @@ export default function JoinDistributor() {
                         </div>
                         {availability && (
                           <p className="mt-1.5 text-[11px] font-semibold text-emerald-600">
-                            ✓ Serviceable: {availability.zone} Zone · {availability.nearestHub}
+                            ✓ Serviceable: {availability.zone} Zone ·{" "}
+                            {availability.nearestHub}
                           </p>
                         )}
                       </div>
@@ -1068,7 +1178,9 @@ export default function JoinDistributor() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-slate-700 dark:text-slate-300 font-semibold mb-1.5">
-                          {distributorType === "BUSINESS" ? "Business / Proprietor PAN *" : "PAN Number *"}
+                          {distributorType === "BUSINESS"
+                            ? "Business / Proprietor PAN *"
+                            : "PAN Number *"}
                         </label>
                         <input
                           type="text"
@@ -1106,7 +1218,9 @@ export default function JoinDistributor() {
                             name="gstin"
                             maxLength={15}
                             disabled={formData.gstExempt}
-                            value={formData.gstExempt ? "EXEMPT" : formData.gstin}
+                            value={
+                              formData.gstExempt ? "EXEMPT" : formData.gstin
+                            }
                             onChange={handleChange}
                             placeholder="07AAACI1122D1Z8"
                             className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-[#f0f4ff]/30 dark:bg-slate-800 px-3.5 py-2.5 font-mono font-bold uppercase outline-none focus:border-[#135d4e] disabled:opacity-60"
@@ -1119,7 +1233,10 @@ export default function JoinDistributor() {
                           Account Holder Name *
                         </label>
                         <div className="relative">
-                          <Landmark size={15} className="absolute left-3.5 top-3 text-slate-400" />
+                          <Landmark
+                            size={15}
+                            className="absolute left-3.5 top-3 text-slate-400"
+                          />
                           <input
                             type="text"
                             name="bankHolderName"
@@ -1188,7 +1305,10 @@ export default function JoinDistributor() {
                               key={t.name}
                               type="button"
                               onClick={() =>
-                                setFormData((prev) => ({ ...prev, targetTier: t.name }))
+                                setFormData((prev) => ({
+                                  ...prev,
+                                  targetTier: t.name,
+                                }))
                               }
                               className={`text-left p-3.5 rounded-2xl border transition cursor-pointer ${
                                 selected
@@ -1196,7 +1316,9 @@ export default function JoinDistributor() {
                                   : "border-slate-200 dark:border-slate-700"
                               }`}
                             >
-                              <p className="font-bold text-slate-900 dark:text-white">{t.name}</p>
+                              <p className="font-bold text-slate-900 dark:text-white">
+                                {t.name}
+                              </p>
                               <p className="text-[11px] font-bold text-[#135d4e] dark:text-emerald-400 mt-1">
                                 {t.rate}
                               </p>
@@ -1216,12 +1338,16 @@ export default function JoinDistributor() {
                         type="checkbox"
                         checked={formData.agreedTerms}
                         onChange={(e) =>
-                          setFormData((prev) => ({ ...prev, agreedTerms: e.target.checked }))
+                          setFormData((prev) => ({
+                            ...prev,
+                            agreedTerms: e.target.checked,
+                          }))
                         }
                         className="mt-0.5 accent-[#135d4e]"
                       />
                       <span className="text-slate-600 dark:text-slate-300">
-                        I confirm all tax, bank, and territory details are accurate and accept the ILUMAA Distributor Agreement.
+                        I confirm all tax, bank, and territory details are
+                        accurate and accept the ILUMAA Distributor Agreement.
                       </span>
                     </label>
 
@@ -1284,7 +1410,10 @@ export default function JoinDistributor() {
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed max-w-xs mx-auto">
                 We&apos;ve sent a 6-digit verification code to{" "}
-                <strong className="text-slate-800 dark:text-slate-200">{formData.email}</strong>. Enter the code below to continue.
+                <strong className="text-slate-800 dark:text-slate-200">
+                  {formData.email}
+                </strong>
+                . Enter the code below to continue.
               </p>
             </div>
 
@@ -1333,7 +1462,10 @@ export default function JoinDistributor() {
             <div className="text-xs text-slate-500 dark:text-slate-400">
               {otpTimer > 0 ? (
                 <span>
-                  Resend code in <strong className="text-slate-700 dark:text-slate-200">{otpTimer}s</strong>
+                  Resend code in{" "}
+                  <strong className="text-slate-700 dark:text-slate-200">
+                    {otpTimer}s
+                  </strong>
                 </span>
               ) : (
                 <button

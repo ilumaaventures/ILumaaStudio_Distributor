@@ -37,8 +37,8 @@ export default function Login() {
   const [rememberMe, setRememberMe] = useState(true);
 
   const from =
-    (location.state as { from?: { pathname?: string } } | null)?.from?.pathname ||
-    "/dashboard";
+    (location.state as { from?: { pathname?: string } } | null)?.from
+      ?.pathname || "/dashboard";
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name } = e.target;
@@ -92,7 +92,7 @@ export default function Login() {
               <h1 className="text-base sm:text-lg font-black tracking-tight text-slate-900 dark:text-white">
                 ILUMAA
                 <span className="text-[#004AC6] dark:text-blue-400">
-                  Distributor
+                  Studio
                 </span>
               </h1>
             </div>
@@ -103,7 +103,9 @@ export default function Login() {
               onClick={toggleTheme}
               type="button"
               className="p-2 rounded-xl text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-2xs transition-all cursor-pointer"
-              title={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
+              title={
+                isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"
+              }
             >
               {isDarkMode ? (
                 <Sun size={17} className="text-amber-400" />
@@ -143,7 +145,10 @@ export default function Login() {
                       Distributor Email
                     </label>
                     <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 transition-all focus-within:border-[#004AC6] dark:focus-within:border-blue-400 focus-within:bg-white dark:focus-within:bg-slate-800">
-                      <Mail size={16} className="mr-3 shrink-0 text-slate-400" />
+                      <Mail
+                        size={16}
+                        className="mr-3 shrink-0 text-slate-400"
+                      />
                       <input
                         type="email"
                         name="email"
@@ -160,7 +165,10 @@ export default function Login() {
                       Password
                     </label>
                     <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 transition-all focus-within:border-[#004AC6] dark:focus-within:border-blue-400 focus-within:bg-white dark:focus-within:bg-slate-800">
-                      <Lock size={16} className="mr-3 shrink-0 text-slate-400" />
+                      <Lock
+                        size={16}
+                        className="mr-3 shrink-0 text-slate-400"
+                      />
                       <input
                         type={showPassword ? "text" : "password"}
                         name="password"
@@ -175,7 +183,11 @@ export default function Login() {
                         className="ml-2 text-slate-400 hover:text-slate-600 cursor-pointer"
                         tabIndex={-1}
                       >
-                        {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                        {showPassword ? (
+                          <EyeOff size={16} />
+                        ) : (
+                          <Eye size={16} />
+                        )}
                       </button>
                     </div>
                   </div>
@@ -230,7 +242,10 @@ export default function Login() {
                       to="/join"
                       className="inline-flex items-center gap-1.5 text-xs font-bold text-[#004AC6] dark:text-blue-400 hover:underline"
                     >
-                      <span>New Partner? Join Distributor Network (Referral / Direct KYC)</span>
+                      <span>
+                        New Partner? Join Distributor Network (Referral / Direct
+                        KYC)
+                      </span>
                       <ArrowRight size={13} />
                     </Link>
                   </div>
