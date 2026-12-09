@@ -1,8 +1,19 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
 
-export const API_URL =
+const isProd = import.meta.env.PROD;
+const rawApiUrl = (
   import.meta.env.VITE_API_URL ||
-  (import.meta.env.PROD ? "/api" : "http://localhost:5000/api");
+  (isProd ? "https://api.ilumaa.com" : "http://localhost:5000")
+)
+  .trim()
+  .replace(/\/+$/, "");
+
+export const BASE_URL = rawApiUrl.endsWith("/api")
+  ? rawApiUrl.slice(0, -4)
+  : rawApiUrl;
+export const API_URL = rawApiUrl.endsWith("/api")
+  ? rawApiUrl
+  : `${rawApiUrl}/api`;
 
 const baseApi = axios.create({
   baseURL: API_URL,
