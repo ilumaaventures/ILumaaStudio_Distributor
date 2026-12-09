@@ -1,8 +1,12 @@
 import type { UserProfile } from "../types/auth";
 import type { InventoryItem } from "../types/distributor";
 
-const DEFAULT_STUDIO_URL = "http://studio.localhost:5173";
-const DEFAULT_DISTRIBUTOR_URL = "https://distributor.localhost:5173";
+const DEFAULT_STUDIO_URL = import.meta.env.PROD
+  ? "https://studio.ilumaa.com"
+  : "http://studio.localhost:5173";
+const DEFAULT_DISTRIBUTOR_URL = import.meta.env.PROD
+  ? "https://distributor.ilumaa.com"
+  : "https://distributor.localhost:5173";
 
 export function getStudioBaseUrl(): string {
   const configured = import.meta.env.VITE_STUDIO_URL as string | undefined;
