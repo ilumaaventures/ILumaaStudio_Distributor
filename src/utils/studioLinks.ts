@@ -80,17 +80,19 @@ export function buildStudioProductLink(
   const attributionToken = buildAttributionToken(product, distributorId);
   const baseUrl = getStudioBaseUrl();
 
+  const productId = encodeURIComponent(product.id);
   const params = new URLSearchParams({
-    sku: product.sku,
-    dist: distributorId,
+    distributorId,
     ref: referralCode,
+    sku: product.sku,
     hub: hubCode,
     track: attributionToken,
     utm_source: channel,
   });
 
-  const url = `${baseUrl}/products/${encodeURIComponent(product.id)}?${params.toString()}`;
-  const shortDisplay = `studio.localhost/products/${product.id}?dist=${distributorId}&ref=${referralCode}`;
+  const url = `${baseUrl}/product/${productId}/distributor-price/distributor-detail?${params.toString()}`;
+  const hostDisplay = baseUrl.replace(/^https?:\/\//, "");
+  const shortDisplay = `${hostDisplay}/product/${productId}/distributor-price/distributor-detail?distributorId=${distributorId}`;
 
   const seed = hashSeed(`${product.id}:${distributorId}`);
   const clicks = 140 + (seed % 460);

@@ -71,17 +71,29 @@ const resolveCategoryTax = (product: PublicProduct): number | null => {
 };
 
 const resolveVendorName = (product: PublicProduct): string => {
-  if (product.vendor && typeof product.vendor === "object" && product.vendor.storeName) {
+  if (
+    product.vendor &&
+    typeof product.vendor === "object" &&
+    product.vendor.storeName
+  ) {
     return product.vendor.storeName;
   }
-  if (product.business && typeof product.business === "object" && product.business.businessName) {
+  if (
+    product.business &&
+    typeof product.business === "object" &&
+    product.business.businessName
+  ) {
     return product.business.businessName;
   }
   return "ILUMAA Studio";
 };
 
 const resolveSellingPrice = (product: PublicProduct): number => {
-  const candidates = [product.discountPrice, product.sellingPrice, product.price];
+  const candidates = [
+    product.discountPrice,
+    product.sellingPrice,
+    product.price,
+  ];
   for (const val of candidates) {
     const num = Number(val);
     if (Number.isFinite(num) && num > 0) return num;
@@ -101,9 +113,10 @@ export default function BrowseProduct() {
   const [categories, setCategories] = useState<PublicProductCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [liveProfile, setLiveProfile] = useState<Record<string, unknown> | null>(
-    null,
-  );
+  const [liveProfile, setLiveProfile] = useState<Record<
+    string,
+    unknown
+  > | null>(null);
 
   // Filters & Pagination
   const [searchInput, setSearchInput] = useState("");
@@ -129,7 +142,7 @@ export default function BrowseProduct() {
           setLiveProfile(res.distributor);
         }
       })
-      .catch(() => { });
+      .catch(() => {});
     return () => {
       active = false;
     };
@@ -137,16 +150,16 @@ export default function BrowseProduct() {
 
   const referralCode = String(
     liveProfile?.ownReferralCode ||
-    liveProfile?.referralCode ||
-    user?.referralCode ||
-    "",
+      liveProfile?.referralCode ||
+      user?.referralCode ||
+      "",
   ).trim();
 
   const distributorCode = String(
     liveProfile?.distributorCode ||
-    liveProfile?.code ||
-    user?.distributorId ||
-    "",
+      liveProfile?.code ||
+      user?.distributorId ||
+      "",
   ).trim();
 
   // Debounce search input
@@ -165,7 +178,7 @@ export default function BrowseProduct() {
       .then((list) => {
         if (active) setCategories(list);
       })
-      .catch(() => { });
+      .catch(() => {});
     return () => {
       active = false;
     };
@@ -190,7 +203,8 @@ export default function BrowseProduct() {
       .then((res) => {
         if (!active) return;
         const list = Array.isArray(res?.products) ? res.products : [];
-        const totalCount = typeof res?.total === "number" ? res.total : list.length;
+        const totalCount =
+          typeof res?.total === "number" ? res.total : list.length;
         const pagesCount =
           typeof res?.pages === "number" && res.pages > 0
             ? res.pages
@@ -201,8 +215,11 @@ export default function BrowseProduct() {
         setError("");
       })
       .catch((err) => {
-        if (!active || (err as { name?: string })?.name === "CanceledError") return;
-        setError(extractApiError(err, "Failed to load Studio product catalog."));
+        if (!active || (err as { name?: string })?.name === "CanceledError")
+          return;
+        setError(
+          extractApiError(err, "Failed to load Studio product catalog."),
+        );
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -212,7 +229,15 @@ export default function BrowseProduct() {
       active = false;
       controller.abort();
     };
-  }, [page, limit, debouncedSearch, selectedCategory, availability, sortBy, reloadNonce]);
+  }, [
+    page,
+    limit,
+    debouncedSearch,
+    selectedCategory,
+    availability,
+    sortBy,
+    reloadNonce,
+  ]);
 
   const buildCustomerShareUrl = (product: PublicProduct): string => {
     const params = new URLSearchParams();
@@ -309,7 +334,8 @@ export default function BrowseProduct() {
             Browse Products
           </h1>
           <p className="text-xs text-slate-500 font-medium mt-0.5">
-            Copy your attributed Studio product link to recommend products directly to customers.
+            Copy your attributed Studio product link to recommend products
+            directly to customers.
           </p>
         </div>
 
@@ -339,7 +365,10 @@ export default function BrowseProduct() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
           {/* Search */}
           <div className="lg:col-span-4 relative">
-            <Search size={15} className="absolute left-3.5 top-2.5 text-slate-400" />
+            <Search
+              size={15}
+              className="absolute left-3.5 top-2.5 text-slate-400"
+            />
             <input
               type="text"
               value={searchInput}
@@ -538,7 +567,10 @@ export default function BrowseProduct() {
 
                         {Number(product.rating || 0) > 0 && (
                           <span className="inline-flex items-center gap-1 text-amber-600 font-bold">
-                            <Star size={12} className="fill-amber-400 text-amber-400" />
+                            <Star
+                              size={12}
+                              className="fill-amber-400 text-amber-400"
+                            />
                             {Number(product.rating).toFixed(1)}
                             {Number(product.numReviews || 0) > 0 && (
                               <span className="text-slate-400 font-medium">
@@ -564,7 +596,10 @@ export default function BrowseProduct() {
                       {/* Share URL Preview */}
                       <div className="flex items-center gap-2 pt-0.5 min-w-0">
                         <span className="inline-flex items-center gap-1.5 w-full sm:w-auto max-w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-2.5 py-1 text-[11px] font-mono text-slate-600 dark:text-slate-300 overflow-hidden">
-                          <Link2 size={12} className="text-[#004AC6] shrink-0" />
+                          <Link2
+                            size={12}
+                            className="text-[#004AC6] shrink-0"
+                          />
                           <span className="truncate">{shareUrl}</span>
                         </span>
                       </div>
@@ -572,40 +607,70 @@ export default function BrowseProduct() {
                   </div>
 
                   {/* Right: Price Summary & Actions */}
-                  <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end justify-between gap-3 pt-3 lg:pt-0 border-t lg:border-t-0 lg:border-l border-slate-100 dark:border-slate-800 lg:pl-5 shrink-0">
-                    <div className="flex sm:block items-baseline justify-between lg:text-right">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                        Studio Price
-                      </p>
-                      <div className="flex items-baseline lg:justify-end gap-2 mt-0.5">
-                        <span className="text-xl font-black text-slate-900 dark:text-white">
-                          ₹{sellingPrice.toLocaleString("en-IN")}
-                        </span>
-                        {compareAt > sellingPrice && (
-                          <span className="text-xs text-slate-400 line-through">
-                            ₹{compareAt.toLocaleString("en-IN")}
-                          </span>
-                        )}
-                      </div>
-                      {categoryTax !== null && (
-                        <p className="text-[11px] text-slate-500 font-medium mt-0.5">
-                          GST Rate: {categoryTax}%
+                  <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-end justify-between gap-4 pt-3 lg:pt-0 border-t lg:border-t-0 lg:border-l border-slate-100 dark:border-slate-800 lg:pl-5 shrink-0">
+                    {/* Price Summary */}
+                    <div className="flex-1 w-full lg:text-right space-y-3">
+                      {/* Studio Price */}
+                      <div className="flex flex-row justify-between items-start sm:items-start lg:items-end gap-0.5">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          Studio Customer Price
                         </p>
-                      )}
+
+                        <div className="flex items-baseline sm:justify-start lg:justify-end gap-2 mt-0.5">
+                          <span className="text-xl font-black text-slate-900 dark:text-white">
+                            ₹{sellingPrice.toLocaleString("en-IN")}
+                          </span>
+
+                          {compareAt > sellingPrice && (
+                            <span className="text-xs text-slate-400 line-through">
+                              ₹{compareAt.toLocaleString("en-IN")}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Distributor Pricing */}
+                      <div className="grid grid-cols-2 gap-3 lg:text-right border-t border-slate-100 dark:border-slate-800 pt-3">
+                        <div>
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                            Referral Commission
+                          </p>
+                          <p className="text-sm font-bold text-emerald-600 mt-1">
+                            2%
+                          </p>
+                          <p className="text-[10px] text-slate-400">
+                            Per Eligible Sale
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                            Distributor Price
+                          </p>
+                          <p className="text-sm font-bold text-slate-800 dark:text-slate-200 mt-1">
+                            ₹1,203
+                          </p>
+                          <p className="text-[10px] text-slate-400">
+                            Stock Purchase
+                          </p>
+                        </div>
+                      </div>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+                    {/* Actions */}
+                    <div className="grid grid-cols-2 sm:flex sm:flex-wrap lg:flex-nowrap items-center gap-2 w-full sm:w-auto">
                       <button
                         type="button"
                         onClick={() => void handleCopyLink(product)}
-                        className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold shadow-xs transition cursor-pointer ${isCopied
-                          ? "bg-emerald-600 text-white"
-                          : "bg-[#004AC6] hover:bg-blue-700 text-white"
-                          }`}
+                        className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold shadow-xs transition cursor-pointer ${
+                          isCopied
+                            ? "bg-emerald-600 text-white"
+                            : "bg-[#004AC6] hover:bg-blue-700 text-white"
+                        }`}
                       >
                         {isCopied ? <Check size={14} /> : <Copy size={14} />}
                         <span>{isCopied ? "Link Copied" : "Copy Link"}</span>
                       </button>
+
                       <button
                         type="button"
                         disabled={stockQty <= 0}
@@ -614,10 +679,11 @@ export default function BrowseProduct() {
                             ? setLockDrawerOpen(true)
                             : handleLockStock(product)
                         }
-                        className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold shadow-xs transition cursor-pointer border disabled:opacity-50 disabled:cursor-not-allowed ${lockedEntry
-                          ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                          : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
-                          }`}
+                        className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold shadow-xs transition cursor-pointer border disabled:opacity-50 disabled:cursor-not-allowed ${
+                          lockedEntry
+                            ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                            : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+                        }`}
                       >
                         <Lock size={13} />
                         <span>
@@ -641,9 +707,17 @@ export default function BrowseProduct() {
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3.5 text-xs">
         <div className="flex items-center gap-3 text-slate-500 font-medium">
           <span>
-            Showing <strong className="text-slate-800 dark:text-white">{startItem}</strong>–
-            <strong className="text-slate-800 dark:text-white">{endItem}</strong> of{" "}
-            <strong className="text-slate-800 dark:text-white">{total}</strong> products
+            Showing{" "}
+            <strong className="text-slate-800 dark:text-white">
+              {startItem}
+            </strong>
+            –
+            <strong className="text-slate-800 dark:text-white">
+              {endItem}
+            </strong>{" "}
+            of{" "}
+            <strong className="text-slate-800 dark:text-white">{total}</strong>{" "}
+            products
           </span>
 
           <select
@@ -690,10 +764,11 @@ export default function BrowseProduct() {
                   setLoading(true);
                   setPage(item);
                 }}
-                className={`min-w-[32px] h-8 px-2 rounded-lg text-xs font-bold transition cursor-pointer ${item === page
-                  ? "bg-[#004AC6] text-white shadow-2xs"
-                  : "border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50"
-                  }`}
+                className={`min-w-[32px] h-8 px-2 rounded-lg text-xs font-bold transition cursor-pointer ${
+                  item === page
+                    ? "bg-[#004AC6] text-white shadow-2xs"
+                    : "border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50"
+                }`}
               >
                 {item}
               </button>
