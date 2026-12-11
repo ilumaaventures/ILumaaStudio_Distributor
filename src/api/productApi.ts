@@ -6,6 +6,24 @@ export interface PublicProductCategory {
   tax?: number;
 }
 
+export interface DistributorRecommendationSettings {
+  enabled: boolean;
+  commissionType: "PERCENTAGE" | "FIXED";
+  commissionValue: number;
+}
+
+export interface DistributorStockResaleSettings {
+  enabled: boolean;
+  distributorPurchasePrice: number;
+  minimumPurchaseQuantity: number;
+  maximumPurchaseQuantity: number;
+}
+
+export interface ProductDistributorSettings {
+  recommendation?: DistributorRecommendationSettings;
+  stockResale?: DistributorStockResaleSettings;
+}
+
 export interface PublicProduct {
   _id: string;
   name: string;
@@ -25,6 +43,7 @@ export interface PublicProduct {
   rating?: number;
   numReviews?: number;
   shortDescription?: string;
+  distributorSettings?: ProductDistributorSettings;
 }
 
 export interface PublicProductsResponse {
@@ -44,6 +63,8 @@ export interface PublicProductsQuery {
   availability?: string;
   minPrice?: number;
   maxPrice?: number;
+  distributorEligible?: boolean;
+  distributorChannel?: "recommendation" | "stockResale";
 }
 
 export const fetchPublicProducts = async (

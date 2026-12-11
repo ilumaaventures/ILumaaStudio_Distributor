@@ -28,7 +28,10 @@ import PageHeader from "../../components/common/PageHeader";
 import StatCard from "../../components/common/StatCard";
 import StatusBadge from "../../components/common/StatusBadge";
 import { AddNetworkPartnerModal } from "../../components/modals/NetworkModals";
-import { useNetworkTreeQuery } from "../../hooks/queries/useDistributorQueries";
+import {
+  useMlmSummaryQuery,
+  useNetworkTreeQuery,
+} from "../../hooks/queries/useDistributorQueries";
 import type { NetworkNode } from "../../types/distributor";
 import {
   findNodeById,
@@ -52,6 +55,8 @@ export default function NetworkTree() {
     refetch,
     isFetching,
   } = useNetworkTreeQuery();
+
+  const { data: mlmSummary } = useMlmSummaryQuery();
 
   const [viewMode, setViewMode] = useState<ViewMode>("tree");
   const [selectedNodeId, setSelectedNodeId] = useState<string>(focusId);
@@ -246,22 +251,56 @@ export default function NetworkTree() {
 
           {/* Action Bar on Node */}
           <div className="mt-2.5 flex items-center justify-between gap-1.5">
-            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-              {node.overrideRate ?? theme.overrideRate}% Flow
-            </span>
+            <div className="flex items-center gap-1 flex-wrap">
+              <span
+                className={`text-[9px] font-bold px-1.5 py-0.5 rounded border ${
+                  node.isGenerationEligible
+                    ? "bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border-teal-200 dark:border-teal-800"
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-500 border-slate-200 dark:border-slate-700"
+                }`}
+              >
+                {node.generationLabel || `G${node.generation ?? node.level}`}
+              </span>
+              <span
+                className={`text-[9px] font-bold px-1.5 py-0.5 rounded border ${
+                  node.isLevelEligible
+                    ? "bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800"
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-500 border-slate-200 dark:border-slate-700"
+                }`}
+              >
+                {node.levelLabel || `L${node.uplineLevel ?? Math.max(1, node.level + 1)}`}
+              </span>
+              {node.level > 0 && (
+                <span
+                  className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${
+                    node.isCommissionEligible
+                      ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
+                      : "bg-slate-100 text-slate-500 dark:bg-slate-800"
+                  }`}
+                >
+                  {node.isCommissionEligible
+                    ? `${node.generationPct || node.levelPct || node.overrideRate || 0}%`
+                    : "Non-Eligible"}
+                </span>
+              )}
+            </div>
 
             <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  openAddUnderSponsor(node.id);
-                }}
-                className="p-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-[#004AC6] hover:text-white text-slate-600 dark:text-slate-300 transition cursor-pointer"
-                title={`Add partner under ${node.name}`}
-              >
-                <Plus size={12} />
-              </button>
+              {(!mlmSummary ||
+                (mlmSummary.config.generationConfig.enabled &&
+                  node.level < mlmSummary.config.generationConfig.maxGenerations)) && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openAddUnderSponsor(node.id);
+                  }}
+                  className="p-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-[#004AC6] hover:text-white text-slate-600 dark:text-slate-300 transition cursor-pointer"
+                  title={`Add partner under ${node.name}`}
+                >
+                  <Plus size={12} />
+                </button>
+              )}
 
               {hasChildren && (
                 <button
@@ -294,7 +333,10 @@ export default function NetworkTree() {
                 getLevelTheme(node.level + 1).badgeClasses
               }`}
             >
-              ↓ L{node.level + 1} · {getLevelTheme(node.level + 1).overrideRate}
+              ↓ G{node.level + 1} ·{" "}
+              {mlmSummary?.config?.generationConfig?.rules?.find(
+                (r) => r.generation === node.level + 1,
+              )?.percentage ?? getLevelTheme(node.level + 1).overrideRate}
               % Flow
             </span>
             <div className={`w-0.5 h-4 ${theme.connectorBg}`} />
@@ -514,11 +556,62 @@ export default function NetworkTree() {
         <StatCard
           label="Downline Commission Flow"
           value={formatCurrency(totalCommissionFlow)}
-          subtext="Combined L1–L4+ override contribution"
+          subtext="Combined dynamic generation & level flow"
           icon={Sparkles}
           color="emerald"
         />
       </div>
+
+      {/* Permitted Generation & Level Commission Summary */}
+      {mlmSummary && (
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 shadow-2xs space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 flex-wrap text-xs">
+              <span className="font-bold text-slate-800 dark:text-slate-100">
+                Permitted Commission Structure:
+              </span>
+              <span className="px-2 py-0.5 rounded-lg font-semibold bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
+                Generations:{" "}
+                {mlmSummary.config.generationConfig.enabled
+                  ? `G1–G${mlmSummary.config.generationConfig.maxGenerations}`
+                  : "Disabled"}
+              </span>
+              <span className="px-2 py-0.5 rounded-lg font-semibold bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                Levels:{" "}
+                {mlmSummary.config.levelConfig.enabled
+                  ? `L1–L${mlmSummary.config.levelConfig.maxLevels}`
+                  : "Disabled"}
+              </span>
+              <span className="px-2 py-0.5 rounded-lg font-semibold bg-blue-50 dark:bg-blue-950/40 text-[#004AC6] dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                Plan: {mlmSummary.config.combinationRule}
+              </span>
+            </div>
+            {mlmSummary.records.length > 0 && (
+              <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                {mlmSummary.records.length} Commission Ledger Entries
+              </span>
+            )}
+          </div>
+
+          {mlmSummary.upline.length > 0 && (
+            <div className="flex items-center gap-2 flex-wrap text-[11px] pt-1 border-t border-slate-100 dark:border-slate-800">
+              <span className="font-semibold text-slate-500">Permitted Upline Levels:</span>
+              {mlmSummary.upline.map((u) => (
+                <span
+                  key={u.id}
+                  className={`px-2 py-0.5 rounded-lg border font-medium ${
+                    u.isLevelEligible
+                      ? "bg-indigo-50/70 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800"
+                      : "bg-slate-50 dark:bg-slate-800 text-slate-500 border-slate-200 dark:border-slate-700"
+                  }`}
+                >
+                  {u.levelLabel}: {u.name} ({u.code})
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Level-Wise Color Legend & Quick Level Filter Bar */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-3.5 shadow-2xs flex flex-wrap items-center justify-between gap-3">
@@ -1145,31 +1238,81 @@ export default function NetworkTree() {
         )}
       </div>
 
-      {/* Level Commission Flow Summary Strip */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 shadow-2xs">
-        <p className="text-[11px] font-bold uppercase text-slate-400 mb-3">
-          Level-Wise Commission Flow Architecture
+      {/* Allowed Pipeline Commission Flow Summary Strip */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 shadow-2xs space-y-3">
+        <p className="text-[11px] font-bold uppercase text-slate-400">
+          Allowed Pipeline &amp; Commission Flow Architecture
         </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          {LEVEL_THEMES.map((t) => (
-            <div
-              key={t.level}
-              className={`p-3 rounded-xl border ${t.border} ${t.bgSoft} space-y-1`}
-            >
-              <div className="flex items-center justify-between">
-                <span className={`text-xs font-extrabold ${t.textAccent}`}>
-                  {t.shortLabel}
-                </span>
-                <span className="text-[11px] font-black text-slate-700 dark:text-slate-200">
-                  {t.overrideRate}%
-                </span>
+        {mlmSummary ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {mlmSummary.config.generationConfig.enabled &&
+              mlmSummary.config.generationConfig.rules
+                .filter((r) => r.enabled)
+                .map((rule) => {
+                  const t = getLevelTheme(rule.generation);
+                  return (
+                    <div
+                      key={`gen-${rule.generation}`}
+                      className={`p-3 rounded-xl border ${t.border} ${t.bgSoft} space-y-1`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className={`text-xs font-extrabold ${t.textAccent}`}>
+                          G{rule.generation} (Downline)
+                        </span>
+                        <span className="text-[11px] font-black text-slate-700 dark:text-slate-200">
+                          {rule.percentage}%
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                        {rule.label}
+                      </p>
+                    </div>
+                  );
+                })}
+            {mlmSummary.config.levelConfig.enabled &&
+              mlmSummary.config.levelConfig.rules
+                .filter((r) => r.enabled)
+                .map((rule) => (
+                  <div
+                    key={`lvl-${rule.level}`}
+                    className="p-3 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/60 dark:bg-indigo-950/30 space-y-1"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-extrabold text-indigo-700 dark:text-indigo-300">
+                        {rule.code} (Upline)
+                      </span>
+                      <span className="text-[11px] font-black text-slate-700 dark:text-slate-200">
+                        {rule.percentage}%
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                      {rule.name}
+                    </p>
+                  </div>
+                ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {LEVEL_THEMES.slice(0, 2).map((t) => (
+              <div
+                key={t.level}
+                className={`p-3 rounded-xl border ${t.border} ${t.bgSoft} space-y-1`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className={`text-xs font-extrabold ${t.textAccent}`}>
+                    {t.shortLabel}
+                  </span>
+                  <span className="text-[11px] font-black text-slate-700 dark:text-slate-200">
+                    {t.overrideRate}%
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                  {t.label.split("·")[1]?.trim()}
+                </p>
               </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                {t.label.split("·")[1]?.trim()}
-              </p>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <AddNetworkPartnerModal

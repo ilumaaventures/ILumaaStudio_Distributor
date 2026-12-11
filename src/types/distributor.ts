@@ -119,10 +119,134 @@ export interface NetworkNode {
   commissionContribution?: number;
   directCount: number;
   avatarInitials: string;
+  generation?: number;
+  generationLabel?: string;
+  isGenerationEligible?: boolean;
+  generationPct?: number;
+  uplineLevel?: number;
+  levelLabel?: string;
+  isLevelEligible?: boolean;
+  levelPct?: number;
+  isCommissionEligible?: boolean;
   referredBusinesses?: ReferredBusinessNode[];
   referredBusinessesCount?: number;
   teamReferredBusinessesCount?: number;
   children?: NetworkNode[];
+}
+
+export interface LockInventoryRecord {
+  _id: string;
+  referenceId: string;
+  distributor: string;
+  distributorCode: string;
+  distributorName: string;
+  business: string;
+  businessName: string;
+  vendor?: string | null;
+  vendorName?: string;
+  product: string;
+  productName: string;
+  sku: string;
+  productImage?: string;
+  lockedQuantity: number;
+  remainingQuantity: number;
+  costPrice: number;
+  distributorResalePrice: number;
+  sellingPrice: number;
+  totalLockValue: number;
+  status:
+    | "HELD"
+    | "LOCKED"
+    | "PARTIALLY_CONVERTED"
+    | "CONVERTED_TO_ORDER"
+    | "RELEASED"
+    | "EXPIRED"
+    | "CANCELLED";
+  lockDate: string;
+  expiryDate?: string | null;
+  notes?: string;
+  orderNumber?: string;
+  auditTrail?: Array<{
+    action: string;
+    quantity: number;
+    previousStatus: string;
+    newStatus: string;
+    actorRole: string;
+    note: string;
+    timestamp: string;
+  }>;
+}
+
+export interface LockInventoryListResponse {
+  success: boolean;
+  records: LockInventoryRecord[];
+  summary: {
+    totalRecords: number;
+    totalLockedUnits: number;
+    totalHoldUnits: number;
+    totalConvertedUnits: number;
+    totalValue: number;
+  };
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    pages: number;
+  };
+}
+
+export interface MlmSummaryData {
+  config: {
+    generationConfig: {
+      enabled: boolean;
+      maxGenerations: number;
+      rules: Array<{
+        generation: number;
+        label: string;
+        percentage: number;
+        enabled: boolean;
+      }>;
+    };
+    levelConfig: {
+      enabled: boolean;
+      maxLevels: number;
+      rules: Array<{
+        level: number;
+        code: string;
+        name: string;
+        percentage: number;
+        enabled: boolean;
+      }>;
+    };
+    combinationRule: string;
+    visibility: {
+      fullTreeToSuperAdmin: boolean;
+      distributorShowEligibleOnly: boolean;
+      distributorShowUpline: boolean;
+    };
+  };
+  upline: Array<{
+    id: string;
+    code: string;
+    name: string;
+    uplineLevel: number;
+    levelLabel: string;
+    isLevelEligible: boolean;
+  }>;
+  records: Array<{
+    _id: string;
+    transactionId: string;
+    sourceDistributorCode: string;
+    beneficiaryDistributorCode: string;
+    dimension: string;
+    generationLabel?: string;
+    levelLabel?: string;
+    percentage: number;
+    commissionAmount: number;
+    transactionAmount: number;
+    status: string;
+    createdAt: string;
+  }>;
 }
 
 export interface ReferralRecord {

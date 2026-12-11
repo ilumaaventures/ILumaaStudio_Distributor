@@ -9,7 +9,7 @@ import ManageDashboard from "../pages/Dashboard/ManageDashboard";
 import NetworkTree from "../pages/Network/NetworkTree";
 import Referrals from "../pages/Network/Referrals";
 import ManageOrders from "../pages/Orders/ManageOrders";
-import ManageInventory from "../pages/Inventory/ManageInventory";
+import LockInventoryPage from "../pages/Inventory/LockInventoryPage";
 import ProductInventoryDetails from "../pages/Inventory/ProductInventoryDetails";
 import BrowseProducts from "../pages/Inventory/BrowseProduct";
 import WalletEarnings from "../pages/Finance/WalletEarnings";
@@ -44,7 +44,9 @@ export default function AppRoute() {
 
           {/* Commerce */}
           <Route path="/orders" element={<ManageOrders />} />
-          <Route path="/inventory" element={<ManageInventory />} />
+          <Route path="/inventory" element={<Navigate to="/lock-inventory" replace />} />
+          <Route path="/lock-inventory" element={<LockInventoryPage />} />
+          <Route path="/lock-inventory/:id" element={<ProductInventoryDetails />} />
           <Route path="/inventory/:id" element={<ProductInventoryDetails />} />
           <Route path="/products" element={<BrowseProducts />} />
 

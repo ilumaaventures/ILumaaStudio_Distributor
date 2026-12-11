@@ -16,6 +16,7 @@ import toast from "react-hot-toast";
 import { useLockStockStore } from "../../stores/useLockStockStore";
 import { useAppSelector } from "../../redux/store";
 import { useWorkspaceStore } from "../../stores/useWorkspaceStore";
+import { useLockStockMutation } from "../../hooks/queries/useDistributorQueries";
 
 export default function LockStockDrawer() {
   const navigate = useNavigate();
@@ -31,7 +32,8 @@ export default function LockStockDrawer() {
   } = useLockStockStore();
 
   const [reservationNote, setReservationNote] = useState("");
-  const [confirming, setConfirming] = useState(false);
+  const [expiryDays, setExpiryDays] = useState(7);
+  const lockStockMutation = useLockStockMutation();
 
   const summary = useMemo(() => {
     const skuCount = items.length;
@@ -51,17 +53,26 @@ export default function LockStockDrawer() {
     "Primary Distributor Hub";
   const distributorId = user?.distributorId || "DIST-HUB";
 
-  const handleConfirmAllocation = () => {
+  const handleConfirmAllocation = async () => {
     if (items.length === 0) return;
-    setConfirming(true);
-    setTimeout(() => {
-      setConfirming(false);
-      toast.success(
-        `Locked ${summary.totalUnits} unit(s) across ${summary.skuCount} SKU(s) for ${hubName}.`,
-      );
+    try {
+      await lockStockMutation.mutateAsync({
+        items: items.map((i) => ({
+          productId: i.productId,
+          quantity: i.lockedQty,
+          unitPrice: i.unitPrice,
+        })),
+        expiryDays,
+        notes: reservationNote || `Locked for ${hubName} (${distributorId})`,
+        mode: "LOCKED",
+      });
+      clearLockedStock();
+      setReservationNote("");
       setDrawerOpen(false);
-      navigate("/orders");
-    }, 350);
+      navigate("/lock-inventory");
+    } catch {
+      // Error toast handled by mutation hook
+    }
   };
 
   return (
@@ -237,17 +248,34 @@ export default function LockStockDrawer() {
         {/* Footer Summary & Actions */}
         {items.length > 0 && (
           <div className="p-5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 space-y-3.5 shrink-0">
-            <div>
-              <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">
-                Allocation / Dispatch Note (Optional)
-              </label>
-              <input
-                type="text"
-                value={reservationNote}
-                onChange={(e) => setReservationNote(e.target.value)}
-                placeholder="e.g. Hold for weekend district dispatch"
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:border-[#004AC6]"
-              />
+            <div className="grid grid-cols-3 gap-2">
+              <div className="col-span-2">
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">
+                  Allocation / Dispatch Note (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={reservationNote}
+                  onChange={(e) => setReservationNote(e.target.value)}
+                  placeholder="e.g. Hold for weekend district dispatch"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:border-[#004AC6]"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">
+                  Lock Expiry
+                </label>
+                <select
+                  value={expiryDays}
+                  onChange={(e) => setExpiryDays(Number(e.target.value))}
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs font-semibold text-slate-900 dark:text-white outline-none focus:border-[#004AC6]"
+                >
+                  <option value={3}>3 Days</option>
+                  <option value={7}>7 Days</option>
+                  <option value={14}>14 Days</option>
+                  <option value={30}>30 Days</option>
+                </select>
+              </div>
             </div>
 
             <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-3 space-y-1.5 text-xs">
@@ -280,12 +308,12 @@ export default function LockStockDrawer() {
               </button>
               <button
                 type="button"
-                disabled={confirming}
+                disabled={lockStockMutation.isPending}
                 onClick={handleConfirmAllocation}
                 className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#004AC6] hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition cursor-pointer disabled:opacity-60"
               >
                 <CheckCircle2 size={14} />
-                <span>{confirming ? "Locking..." : "Confirm & Manage Orders"}</span>
+                <span>{lockStockMutation.isPending ? "Locking Stock..." : "Confirm Stock Lock"}</span>
                 <ArrowRight size={14} />
               </button>
             </div>

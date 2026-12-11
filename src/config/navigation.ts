@@ -3,6 +3,7 @@ import {
   Network,
   ShoppingCart,
   Boxes,
+  Lock,
   Wallet,
   TrendingUp,
   Trophy,
@@ -57,11 +58,18 @@ export const DISTRIBUTOR_NAV_GROUPS: NavGroupConfig[] = [
     title: "COMMERCE",
     items: [
       {
-        label: "Inventory",
-        to: "/inventory",
+        label: "Lock Inventory",
+        to: "/lock-inventory",
+        icon: Lock,
+        description: "Distributor-isolated locked stock, resell pricing & order conversion",
+        keywords: ["lock", "hold", "reserved", "allocation", "inventory", "stock"],
+      },
+      {
+        label: "Browse Products",
+        to: "/products",
         icon: Boxes,
-        description: "Warehouse SKU stock, reserves & restock",
-        keywords: ["stock", "sku", "warehouse", "batch"],
+        description: "Catalog products for recommendation & stock locking",
+        keywords: ["products", "catalog", "recommend", "lock stock"],
       },
       {
         label: "Orders & Sales",

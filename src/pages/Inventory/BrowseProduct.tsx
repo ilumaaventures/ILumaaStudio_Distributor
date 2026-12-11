@@ -59,17 +59,6 @@ const resolveCategoryName = (product: PublicProduct): string => {
   return "General";
 };
 
-const resolveCategoryTax = (product: PublicProduct): number | null => {
-  if (
-    product.category &&
-    typeof product.category === "object" &&
-    typeof product.category.tax === "number"
-  ) {
-    return product.category.tax;
-  }
-  return null;
-};
-
 const resolveVendorName = (product: PublicProduct): string => {
   if (
     product.vendor &&
@@ -122,6 +111,9 @@ export default function BrowseProduct() {
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
+  const [channelFilter, setChannelFilter] = useState<
+    "all" | "recommendation" | "stockResale"
+  >("all");
   const [availability, setAvailability] = useState("all");
   const [sortBy, setSortBy] = useState("Featured");
   const [page, setPage] = useState(1);
@@ -197,6 +189,9 @@ export default function BrowseProduct() {
         category: selectedCategory !== "all" ? selectedCategory : undefined,
         availability: availability !== "all" ? availability : undefined,
         sortBy,
+        distributorEligible: true,
+        distributorChannel:
+          channelFilter !== "all" ? channelFilter : undefined,
       },
       controller.signal,
     )
@@ -234,6 +229,7 @@ export default function BrowseProduct() {
     limit,
     debouncedSearch,
     selectedCategory,
+    channelFilter,
     availability,
     sortBy,
     reloadNonce,
@@ -262,12 +258,27 @@ export default function BrowseProduct() {
   };
 
   const handleLockStock = (product: PublicProduct) => {
+    const stockResale = product.distributorSettings?.stockResale;
+    if (!stockResale?.enabled) {
+      toast.error("Stock purchase is not enabled for this product.");
+      return;
+    }
     const stockQty = Number(product.stock ?? 0);
     if (stockQty <= 0) {
       toast.error("This product is currently out of stock.");
       return;
     }
     const sellingPrice = resolveSellingPrice(product);
+    const distributorPrice =
+      Number(stockResale.distributorPurchasePrice) > 0
+        ? Number(stockResale.distributorPurchasePrice)
+        : sellingPrice;
+    const minQty = Math.max(1, Number(stockResale.minimumPurchaseQuantity) || 1);
+    const maxQty = Math.max(
+      minQty,
+      Number(stockResale.maximumPurchaseQuantity) || stockQty,
+    );
+
     const result = lockStockItem(
       {
         productId: product._id,
@@ -276,18 +287,22 @@ export default function BrowseProduct() {
         image: resolveProductImage(product),
         category: resolveCategoryName(product),
         vendor: resolveVendorName(product),
-        unitPrice: sellingPrice,
-        compareAtPrice: Number(product.compareAtPrice || 0) || undefined,
+        unitPrice: distributorPrice,
+        compareAtPrice: sellingPrice > distributorPrice ? sellingPrice : undefined,
         availableStock: stockQty,
+        minQty,
+        maxQty,
       },
-      1,
+      minQty,
     );
     if (result.capped) {
       toast.success(
         `Max available stock (${result.newQty}) locked for ${product.name}`,
       );
     } else {
-      toast.success(`Locked ${result.newQty} unit(s) of ${product.name}`);
+      toast.success(
+        `Locked ${result.newQty} unit(s) at ₹${distributorPrice.toLocaleString("en-IN")}/unit`,
+      );
     }
     setLockDrawerOpen(true);
   };
@@ -296,6 +311,7 @@ export default function BrowseProduct() {
     setSearchInput("");
     setDebouncedSearch("");
     setSelectedCategory("all");
+    setChannelFilter("all");
     setAvailability("all");
     setSortBy("Featured");
     setPage(1);
@@ -364,7 +380,7 @@ export default function BrowseProduct() {
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 shadow-2xs">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
           {/* Search */}
-          <div className="lg:col-span-4 relative">
+          <div className="lg:col-span-3 relative">
             <Search
               size={15}
               className="absolute left-3.5 top-2.5 text-slate-400"
@@ -382,7 +398,7 @@ export default function BrowseProduct() {
           </div>
 
           {/* Category */}
-          <div className="lg:col-span-3">
+          <div className="lg:col-span-2">
             <select
               aria-label="Filter by category"
               value={selectedCategory}
@@ -399,6 +415,26 @@ export default function BrowseProduct() {
                   {cat.name}
                 </option>
               ))}
+            </select>
+          </div>
+
+          {/* Channel Filter */}
+          <div className="lg:col-span-2">
+            <select
+              aria-label="Filter by distributor program"
+              value={channelFilter}
+              onChange={(e) => {
+                setLoading(true);
+                setChannelFilter(
+                  e.target.value as "all" | "recommendation" | "stockResale",
+                );
+                setPage(1);
+              }}
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 outline-none focus:border-[#004AC6] cursor-pointer"
+            >
+              <option value="all">All Programs</option>
+              <option value="recommendation">Recommendation</option>
+              <option value="stockResale">Stock Purchase</option>
             </select>
           </div>
 
@@ -489,7 +525,6 @@ export default function BrowseProduct() {
           products.map((product) => {
             const img = resolveProductImage(product);
             const categoryName = resolveCategoryName(product);
-            const categoryTax = resolveCategoryTax(product);
             const vendorName = resolveVendorName(product);
             const sellingPrice = resolveSellingPrice(product);
             const compareAt = Number(product.compareAtPrice || 0);
@@ -503,6 +538,13 @@ export default function BrowseProduct() {
             const isCopied = copiedId === product._id;
             const lockedEntry = lockedItems.find(
               (i) => i.productId === product._id,
+            );
+            const recSettings = product.distributorSettings?.recommendation;
+            const stockResale = product.distributorSettings?.stockResale;
+            const canRecommend = Boolean(recSettings?.enabled);
+            const canStockPurchase = Boolean(stockResale?.enabled);
+            const distributorPrice = Number(
+              stockResale?.distributorPurchasePrice || 0,
             );
 
             return (
@@ -594,15 +636,17 @@ export default function BrowseProduct() {
                       </div>
 
                       {/* Share URL Preview */}
-                      <div className="flex items-center gap-2 pt-0.5 min-w-0">
-                        <span className="inline-flex items-center gap-1.5 w-full sm:w-auto max-w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-2.5 py-1 text-[11px] font-mono text-slate-600 dark:text-slate-300 overflow-hidden">
-                          <Link2
-                            size={12}
-                            className="text-[#004AC6] shrink-0"
-                          />
-                          <span className="truncate">{shareUrl}</span>
-                        </span>
-                      </div>
+                      {canRecommend && (
+                        <div className="flex items-center gap-2 pt-0.5 min-w-0">
+                          <span className="inline-flex items-center gap-1.5 w-full sm:w-auto max-w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-2.5 py-1 text-[11px] font-mono text-slate-600 dark:text-slate-300 overflow-hidden">
+                            <Link2
+                              size={12}
+                              className="text-[#004AC6] shrink-0"
+                            />
+                            <span className="truncate">{shareUrl}</span>
+                          </span>
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -635,65 +679,90 @@ export default function BrowseProduct() {
                           <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                             Referral Commission
                           </p>
-                          <p className="text-sm font-bold text-emerald-600 mt-1">
-                            2%
-                          </p>
-                          <p className="text-[10px] text-slate-400">
-                            Per Eligible Sale
-                          </p>
+                          {canRecommend ? (
+                            <>
+                              <p className="text-sm font-bold text-emerald-600 mt-1">
+                                {recSettings?.commissionType === "FIXED"
+                                  ? `₹${Number(recSettings?.commissionValue || 0).toLocaleString("en-IN")}`
+                                  : `${Number(recSettings?.commissionValue || 0)}%`}
+                              </p>
+                              <p className="text-[10px] text-slate-400">
+                                Per Eligible Sale
+                              </p>
+                            </>
+                          ) : (
+                            <p className="text-xs font-semibold text-slate-400 mt-1">
+                              Not Enabled
+                            </p>
+                          )}
                         </div>
                         <div>
                           <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                             Distributor Price
                           </p>
-                          <p className="text-sm font-bold text-slate-800 dark:text-slate-200 mt-1">
-                            ₹1,203
-                          </p>
-                          <p className="text-[10px] text-slate-400">
-                            Stock Purchase
-                          </p>
+                          {canStockPurchase ? (
+                            <>
+                              <p className="text-sm font-bold text-slate-800 dark:text-slate-200 mt-1">
+                                ₹{distributorPrice.toLocaleString("en-IN")}
+                              </p>
+                              <p className="text-[10px] text-slate-400">
+                                Stock Purchase
+                                {Number(stockResale?.minimumPurchaseQuantity) > 1
+                                  ? ` • Min ${stockResale?.minimumPurchaseQuantity}`
+                                  : ""}
+                              </p>
+                            </>
+                          ) : (
+                            <p className="text-xs font-semibold text-slate-400 mt-1">
+                              Not Enabled
+                            </p>
+                          )}
                         </div>
                       </div>
                     </div>
 
                     {/* Actions */}
                     <div className="grid grid-cols-2 sm:flex sm:flex-wrap lg:flex-nowrap items-center gap-2 w-full sm:w-auto">
-                      <button
-                        type="button"
-                        onClick={() => void handleCopyLink(product)}
-                        className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold shadow-xs transition cursor-pointer ${
-                          isCopied
-                            ? "bg-emerald-600 text-white"
-                            : "bg-[#004AC6] hover:bg-blue-700 text-white"
-                        }`}
-                      >
-                        {isCopied ? <Check size={14} /> : <Copy size={14} />}
-                        <span>{isCopied ? "Link Copied" : "Copy Link"}</span>
-                      </button>
+                      {canRecommend && (
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyLink(product)}
+                          className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold shadow-xs transition cursor-pointer ${
+                            isCopied
+                              ? "bg-emerald-600 text-white"
+                              : "bg-[#004AC6] hover:bg-blue-700 text-white"
+                          }`}
+                        >
+                          {isCopied ? <Check size={14} /> : <Copy size={14} />}
+                          <span>{isCopied ? "Link Copied" : "Copy Link"}</span>
+                        </button>
+                      )}
 
-                      <button
-                        type="button"
-                        disabled={stockQty <= 0}
-                        onClick={() =>
-                          lockedEntry
-                            ? setLockDrawerOpen(true)
-                            : handleLockStock(product)
-                        }
-                        className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold shadow-xs transition cursor-pointer border disabled:opacity-50 disabled:cursor-not-allowed ${
-                          lockedEntry
-                            ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                            : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
-                        }`}
-                      >
-                        <Lock size={13} />
-                        <span>
-                          {stockQty <= 0
-                            ? "Out of Stock"
-                            : lockedEntry
-                              ? `Locked (${lockedEntry.lockedQty})`
-                              : "Lock Stock"}
-                        </span>
-                      </button>
+                      {canStockPurchase && (
+                        <button
+                          type="button"
+                          disabled={stockQty <= 0}
+                          onClick={() =>
+                            lockedEntry
+                              ? setLockDrawerOpen(true)
+                              : handleLockStock(product)
+                          }
+                          className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold shadow-xs transition cursor-pointer border disabled:opacity-50 disabled:cursor-not-allowed ${
+                            lockedEntry
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                              : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+                          }`}
+                        >
+                          <Lock size={13} />
+                          <span>
+                            {stockQty <= 0
+                              ? "Out of Stock"
+                              : lockedEntry
+                                ? `Locked (${lockedEntry.lockedQty})`
+                                : "Lock Stock"}
+                          </span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>

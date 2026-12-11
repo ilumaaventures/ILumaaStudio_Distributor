@@ -159,7 +159,7 @@ export default function TopbarSearch() {
         section: "Quick Actions",
         category: "Quick Actions",
         icon: ExternalLink,
-        path: "/inventory",
+        path: "/lock-inventory",
         keywords: ["studio.localhost", "url", "referral link"],
       },
     ];

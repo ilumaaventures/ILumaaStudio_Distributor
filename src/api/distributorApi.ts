@@ -4,7 +4,10 @@ import type {
   DashboardSummary,
   DistributorOrder,
   InventoryItem,
+  LockInventoryListResponse,
+  LockInventoryRecord,
   MlmPerformanceData,
+  MlmSummaryData,
   NetworkNode,
   OrderStatus,
   RankTier,
@@ -354,6 +357,11 @@ export const networkApi = {
     throw new Error("Network tree unavailable");
   },
 
+  getMlmSummary: async (): Promise<MlmSummaryData> => {
+    const res = await baseApi.get<MlmSummaryData>("/distributors/mlm/summary");
+    return res.data;
+  },
+
   addPartnerToTree: async (
     payload: AddNetworkPartnerFormValues,
   ): Promise<NetworkNode> => {
@@ -642,5 +650,60 @@ export const systemApi = {
       fileName: res.data.fileName || file.name,
       fileType: res.data.fileType || file.type,
     };
+  },
+};
+
+export const lockInventoryApi = {
+  lockStock: async (payload: {
+    items: Array<{ productId: string; quantity: number; unitPrice?: number }>;
+    expiryDays?: number;
+    notes?: string;
+    mode?: "LOCKED" | "HELD";
+  }): Promise<{ success: boolean; message: string; records: LockInventoryRecord[] }> => {
+    const res = await baseApi.post<{
+      success: boolean;
+      message: string;
+      records: LockInventoryRecord[];
+    }>("/lock-inventory/lock", payload);
+    return res.data;
+  },
+
+  list: async (params?: {
+    status?: string;
+    search?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<LockInventoryListResponse> => {
+    const res = await baseApi.get<LockInventoryListResponse>("/lock-inventory", { params });
+    return res.data;
+  },
+
+  updateStatus: async (
+    id: string,
+    payload: {
+      action: "CONFIRM_LOCK" | "RELEASE" | "CANCEL" | "CONVERT_TO_ORDER";
+      quantity?: number;
+      orderNumber?: string;
+      note?: string;
+    },
+  ): Promise<{ success: boolean; message: string; record: LockInventoryRecord }> => {
+    const res = await baseApi.patch<{
+      success: boolean;
+      message: string;
+      record: LockInventoryRecord;
+    }>(`/lock-inventory/${encodeURIComponent(id)}/status`, payload);
+    return res.data;
+  },
+
+  updateResalePrice: async (
+    id: string,
+    resalePrice: number,
+  ): Promise<{ success: boolean; message: string; record: LockInventoryRecord }> => {
+    const res = await baseApi.patch<{
+      success: boolean;
+      message: string;
+      record: LockInventoryRecord;
+    }>(`/lock-inventory/${encodeURIComponent(id)}/resale-price`, { resalePrice });
+    return res.data;
   },
 };
