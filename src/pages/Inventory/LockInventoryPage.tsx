@@ -101,7 +101,7 @@ export default function LockInventoryPage() {
 
   const handleAction = (
     rec: LockInventoryRecord,
-    action: "CONFIRM_LOCK" | "RELEASE" | "CONVERT_TO_ORDER",
+    action: "CONFIRM_LOCK" | "RELEASE",
   ) => {
     updateStatusMutation.mutate({
       id: rec._id,
@@ -393,14 +393,6 @@ export default function LockInventoryPage() {
                                   Confirm Lock
                                 </button>
                               )}
-                              <button
-                                type="button"
-                                disabled={updateStatusMutation.isPending}
-                                onClick={() => handleAction(rec, "CONVERT_TO_ORDER")}
-                                className="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-[10px] font-bold cursor-pointer"
-                              >
-                                Convert Order
-                              </button>
                               <button
                                 type="button"
                                 disabled={updateStatusMutation.isPending}

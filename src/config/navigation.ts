@@ -5,8 +5,6 @@ import {
   Boxes,
   Lock,
   Wallet,
-  TrendingUp,
-  Trophy,
   FileBarChart,
   Receipt,
   Settings,
@@ -58,19 +56,28 @@ export const DISTRIBUTOR_NAV_GROUPS: NavGroupConfig[] = [
     title: "COMMERCE",
     items: [
       {
-        label: "Lock Inventory",
-        to: "/lock-inventory",
-        icon: Lock,
-        description: "Distributor-isolated locked stock, resell pricing & order conversion",
-        keywords: ["lock", "hold", "reserved", "allocation", "inventory", "stock"],
-      },
-      {
         label: "Browse Products",
         to: "/products",
         icon: Boxes,
         description: "Catalog products for recommendation & stock locking",
         keywords: ["products", "catalog", "recommend", "lock stock"],
       },
+      {
+        label: "Lock Inventory",
+        to: "/lock-inventory",
+        icon: Lock,
+        description:
+          "Distributor-isolated locked stock, resell pricing & order conversion",
+        keywords: [
+          "lock",
+          "hold",
+          "reserved",
+          "allocation",
+          "inventory",
+          "stock",
+        ],
+      },
+
       {
         label: "Orders & Sales",
         to: "/orders",
@@ -103,32 +110,6 @@ export const DISTRIBUTOR_NAV_GROUPS: NavGroupConfig[] = [
         icon: FileBarChart,
         description: "Monthly payout statements, TDS & GST summaries",
         keywords: ["gst", "tds", "tax", "monthly"],
-      },
-    ],
-  },
-  {
-    title: "GROWTH & PERFORMANCE",
-    items: [
-      {
-        label: "MLM Performance",
-        to: "/mlm-performance",
-        icon: TrendingUp,
-        description: "PV/GV velocity, leg balance & conversion funnel",
-        keywords: ["pv", "gv", "volume", "growth"],
-      },
-      {
-        label: "Ranks & Rewards",
-        to: "/ranks-rewards",
-        icon: Trophy,
-        description: "Tier progression, milestones & bonus unlocks",
-        keywords: ["tier", "bonus", "badges", "incentives"],
-      },
-      {
-        label: "Reports",
-        to: "/reports",
-        icon: FileBarChart,
-        description: "Operational exports, stock & payout reports",
-        keywords: ["csv", "export", "audit", "analytics"],
       },
     ],
   },

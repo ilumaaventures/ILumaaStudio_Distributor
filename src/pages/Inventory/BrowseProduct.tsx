@@ -28,6 +28,33 @@ import { extractApiError } from "../../api/baseApi";
 import { useAppSelector } from "../../redux/store";
 import { useLockStockStore } from "../../stores/useLockStockStore";
 import { getStudioBaseUrl } from "../../utils/studioLinks";
+import { useMlmSummaryQuery } from "../../hooks/queries/useDistributorQueries";
+import { networkApi } from "../../api/distributorApi";
+
+function calculatePoolShareBreakdown(
+  amount: number,
+  poolPct: number,
+  allowedLevels: number,
+  decayRatio = 0.8,
+) {
+  const L = Math.max(1, Math.floor(allowedLevels || 1));
+  const r = Math.max(0.01, Math.min(1, decayRatio || 0.8));
+  const poolAmount = (amount * poolPct) / 100;
+  const weights: number[] = [];
+  for (let i = 1; i <= L; i += 1) {
+    weights.push(Math.pow(r, i - 1));
+  }
+  const sumW = weights.reduce((a, b) => a + b, 0) || 1;
+  const level1Share = poolAmount * (weights[0] / sumW);
+  const level1EffectivePct = amount > 0 ? (level1Share / amount) * 100 : 0;
+  return {
+    poolAmount,
+    level1Share,
+    level1EffectivePct,
+    allowedLevels: L,
+    decayRatio: r,
+  };
+}
 
 const SORT_OPTIONS = [
   { value: "Featured", label: "Featured / Popularity" },
@@ -97,6 +124,17 @@ export default function BrowseProduct() {
     lockStockItem,
     setDrawerOpen: setLockDrawerOpen,
   } = useLockStockStore();
+  const { data: mlmSummary } = useMlmSummaryQuery();
+
+  const allowedPoolLevels =
+    mlmSummary?.config?.allowedPoolLevels ||
+    (mlmSummary?.config?.levelConfig?.enabled
+      ? mlmSummary.config.levelConfig.maxLevels
+      : mlmSummary?.config?.generationConfig?.enabled
+        ? mlmSummary.config.generationConfig.maxGenerations
+        : 1) ||
+    1;
+  const poolDecayRatio = mlmSummary?.config?.poolDecayRatio ?? 0.8;
 
   const [products, setProducts] = useState<PublicProduct[]>([]);
   const [categories, setCategories] = useState<PublicProductCategory[]>([]);
@@ -190,8 +228,7 @@ export default function BrowseProduct() {
         availability: availability !== "all" ? availability : undefined,
         sortBy,
         distributorEligible: true,
-        distributorChannel:
-          channelFilter !== "all" ? channelFilter : undefined,
+        distributorChannel: channelFilter !== "all" ? channelFilter : undefined,
       },
       controller.signal,
     )
@@ -248,6 +285,7 @@ export default function BrowseProduct() {
     try {
       await navigator.clipboard.writeText(url);
       setCopiedId(product._id);
+      networkApi.recordRecommendationShare(product._id).catch(() => {});
       toast.success("Product recommendation link copied!");
       setTimeout(() => {
         setCopiedId((prev) => (prev === product._id ? null : prev));
@@ -273,7 +311,10 @@ export default function BrowseProduct() {
       Number(stockResale.distributorPurchasePrice) > 0
         ? Number(stockResale.distributorPurchasePrice)
         : sellingPrice;
-    const minQty = Math.max(1, Number(stockResale.minimumPurchaseQuantity) || 1);
+    const minQty = Math.max(
+      1,
+      Number(stockResale.minimumPurchaseQuantity) || 1,
+    );
     const maxQty = Math.max(
       minQty,
       Number(stockResale.maximumPurchaseQuantity) || stockQty,
@@ -288,7 +329,8 @@ export default function BrowseProduct() {
         category: resolveCategoryName(product),
         vendor: resolveVendorName(product),
         unitPrice: distributorPrice,
-        compareAtPrice: sellingPrice > distributorPrice ? sellingPrice : undefined,
+        compareAtPrice:
+          sellingPrice > distributorPrice ? sellingPrice : undefined,
         availableStock: stockQty,
         minQty,
         maxQty,
@@ -342,10 +384,6 @@ export default function BrowseProduct() {
       {/* Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            <ShoppingBag size={13} className="text-[#004AC6]" />
-            <span>Studio Product Catalog &amp; Customer Recommendations</span>
-          </div>
           <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5">
             Browse Products
           </h1>
@@ -680,16 +718,37 @@ export default function BrowseProduct() {
                             Referral Commission
                           </p>
                           {canRecommend ? (
-                            <>
-                              <p className="text-sm font-bold text-emerald-600 mt-1">
-                                {recSettings?.commissionType === "FIXED"
-                                  ? `₹${Number(recSettings?.commissionValue || 0).toLocaleString("en-IN")}`
-                                  : `${Number(recSettings?.commissionValue || 0)}%`}
-                              </p>
-                              <p className="text-[10px] text-slate-400">
-                                Per Eligible Sale
-                              </p>
-                            </>
+                            (() => {
+                              const rawVal = Number(
+                                recSettings?.commissionValue || 0,
+                              );
+                              if (recSettings?.commissionType === "FIXED") {
+                                return (
+                                  <>
+                                    <p className="text-sm font-bold text-emerald-600 mt-1">
+                                      ₹{rawVal.toLocaleString("en-IN")}
+                                    </p>
+                                    <p className="text-[10px] text-slate-400">
+                                      Fixed Per Sale
+                                    </p>
+                                  </>
+                                );
+                              }
+                              const poolCalc = calculatePoolShareBreakdown(
+                                sellingPrice,
+                                rawVal,
+                                allowedPoolLevels,
+                                poolDecayRatio,
+                              );
+                              return (
+                                <>
+                                  <p className="text-sm font-bold text-emerald-600 mt-1">
+                                    ₹{poolCalc.level1Share.toFixed(2)} (
+                                    {poolCalc.level1EffectivePct.toFixed(2)}%)
+                                  </p>
+                                </>
+                              );
+                            })()
                           ) : (
                             <p className="text-xs font-semibold text-slate-400 mt-1">
                               Not Enabled
@@ -707,7 +766,8 @@ export default function BrowseProduct() {
                               </p>
                               <p className="text-[10px] text-slate-400">
                                 Stock Purchase
-                                {Number(stockResale?.minimumPurchaseQuantity) > 1
+                                {Number(stockResale?.minimumPurchaseQuantity) >
+                                1
                                   ? ` • Min ${stockResale?.minimumPurchaseQuantity}`
                                   : ""}
                               </p>

@@ -31,6 +31,7 @@ export const queryKeys = {
   shipments: ["distributor", "shipments"] as const,
   networkTree: ["distributor", "network-tree"] as const,
   mlmSummary: ["distributor", "mlm-summary"] as const,
+  recommendationsTracking: ["distributor", "recommendations-tracking"] as const,
   referrals: ["distributor", "referrals"] as const,
   referralDashboard: ["distributor", "referral-dashboard"] as const,
   mySupportTickets: ["distributor", "support-tickets"] as const,
@@ -42,6 +43,17 @@ export const queryKeys = {
   ranks: ["distributor", "ranks"] as const,
   recycleBin: ["distributor", "recycle-bin"] as const,
 };
+
+export function useDashboardOverview(params?: {
+  period?: string;
+  from?: string;
+  to?: string;
+}) {
+  return useQuery({
+    queryKey: [...queryKeys.dashboard, params?.period || "30d", params?.from || "", params?.to || ""],
+    queryFn: () => dashboardApi.getOverview(params),
+  });
+}
 
 export function useDashboardSummary() {
   return useQuery({
@@ -189,6 +201,13 @@ export function useMlmSummaryQuery() {
   return useQuery({
     queryKey: queryKeys.mlmSummary,
     queryFn: networkApi.getMlmSummary,
+  });
+}
+
+export function useRecommendationsTrackingQuery() {
+  return useQuery({
+    queryKey: queryKeys.recommendationsTracking,
+    queryFn: networkApi.getRecommendationsTracking,
   });
 }
 
@@ -382,10 +401,21 @@ export function useLockStockMutation() {
       expiryDays?: number;
       notes?: string;
       mode?: "LOCKED" | "HELD";
+      payment?: {
+        gateway: string;
+        gatewayOrderId?: string;
+        gatewayPaymentId?: string;
+        signature?: string;
+        amount?: number;
+        testMode?: boolean;
+      };
     }) => lockInventoryApi.lockStock(payload),
     onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: queryKeys.lockInventory });
       qc.invalidateQueries({ queryKey: queryKeys.inventory });
+      qc.invalidateQueries({ queryKey: queryKeys.transactions });
+      qc.invalidateQueries({ queryKey: queryKeys.wallet });
+      qc.invalidateQueries({ queryKey: queryKeys.statements });
       qc.invalidateQueries({ queryKey: queryKeys.dashboard });
       const refs = (res.records || []).map((r) => r.referenceId).join(", ");
       toast.success(refs ? `Stock locked: ${refs}` : res.message);

@@ -219,6 +219,8 @@ export interface MlmSummaryData {
       }>;
     };
     combinationRule: string;
+    poolDecayRatio?: number;
+    allowedPoolLevels?: number;
     visibility: {
       fullTreeToSuperAdmin: boolean;
       distributorShowEligibleOnly: boolean;
@@ -247,6 +249,50 @@ export interface MlmSummaryData {
     status: string;
     createdAt: string;
   }>;
+}
+
+export interface ProductRecommendationTracking {
+  _id: string;
+  product: string;
+  productName: string;
+  productImage?: string;
+  sellingPrice: number;
+  commissionPct: number;
+  clicks: number;
+  ordersCount: number;
+  totalOrderValue: number;
+  totalCommissionEarned: number;
+  lastRecommendedAt: string;
+  lastOrderAt?: string | null;
+}
+
+export interface RecommendationsTrackingResponse {
+  success: boolean;
+  summary: {
+    totalRecommendedProducts: number;
+    totalClicks: number;
+    totalOrders: number;
+    totalOrderValue: number;
+    totalCommissionEarned: number;
+  };
+  recommendations: ProductRecommendationTracking[];
+  commissionRecords: Array<{
+    _id: string;
+    transactionId: string;
+    productName?: string;
+    poolAmount?: number;
+    weight?: number;
+    levelLabel?: string;
+    percentage: number;
+    commissionAmount: number;
+    transactionAmount: number;
+    status: string;
+    createdAt: string;
+  }>;
+  poolConfig: {
+    decayRatio: number;
+    allowedLevels: number;
+  };
 }
 
 export interface ReferralRecord {
@@ -310,6 +356,10 @@ export interface WalletSummary {
   directCommission: number;
   networkBonus: number;
   rankIncentive: number;
+  commissionEarned?: number;
+  resaleEarnings?: number;
+  resaleOrdersCount?: number;
+  totalLockInvested?: number;
   bankAccount: {
     bankName: string;
     accountNumberMasked: string;
@@ -323,6 +373,7 @@ export type TransactionType =
   | "Commission"
   | "Bonus"
   | "Payout"
+  | "Stock Lock"
   | "Order Settlement"
   | "Adjustment";
 

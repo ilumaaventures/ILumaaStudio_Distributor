@@ -10,7 +10,9 @@ import type {
   MlmSummaryData,
   NetworkNode,
   OrderStatus,
+  ProductRecommendationTracking,
   RankTier,
+  RecommendationsTrackingResponse,
   RecycleBinItem,
   ReferralDashboardData,
   ReferralRecord,
@@ -53,7 +55,125 @@ async function withFallback<T>(
   }
 }
 
+export interface DistributorDashboardOverview {
+  period: "7d" | "30d" | "this_month" | "last_month";
+  dateRange: { from: string; to: string };
+  distributor: {
+    name: string;
+    distributorCode: string;
+    status: "Active" | "Pending" | "Suspended";
+  };
+  kpis: {
+    totalEarnings: number;
+    earningsDelta: string;
+    totalSales: number;
+    salesDelta: string;
+    referralSales: number;
+    referralDelta: string;
+    networkMembers: number;
+    networkDelta: string;
+    availableInventory: number;
+    inventoryNote: string;
+    pendingPayouts: number;
+    payoutNote: string;
+  };
+  earningsBreakdown: {
+    referralCommission: number;
+    retailProfit: number;
+    networkCommission: number;
+    incentives: number;
+  };
+  chartSeries: Array<{
+    label: string;
+    customerSales: number;
+    referralSales: number;
+    stockResale: number;
+    distributorEarnings: number;
+  }>;
+  recentOrders: Array<{
+    id: string;
+    product: string;
+    customer: string;
+    date: string;
+    channel: "Referral Order" | "Distributor Stock Resale";
+    amount: number;
+    status: "Processing" | "Shipped" | "Delivered" | "Cancelled" | "Returned";
+  }>;
+  recommendations: {
+    totalRecommended: number;
+    totalClicks: number;
+    ordersGenerated: number;
+    conversionRate: number;
+    items: Array<{
+      id: string;
+      name: string;
+      image: string;
+      price: number;
+      clicks: number;
+      orders: number;
+      performance: string;
+    }>;
+  };
+  inventory: {
+    totalProducts: number;
+    availableStock: number;
+    reservedStock: number;
+    lowStockCount: number;
+    lowStockProducts: Array<{
+      id: string;
+      name: string;
+      image: string;
+      qty: number;
+      status: string;
+    }>;
+  };
+  network: {
+    totalMembers: number;
+    directReferrals: number;
+    activeDistributors: number;
+    growthPct: string;
+    levels: Array<{
+      level: string;
+      members: number;
+      active: number;
+      pct: number;
+    }>;
+    recentJoiners: Array<{
+      name: string;
+      city: string;
+      level: string;
+      joined: string;
+      status: string;
+    }>;
+  };
+  recentTransactions: Array<{
+    id: string;
+    description: string;
+    type:
+      | "Referral Commission"
+      | "Retail Profit"
+      | "Network Commission"
+      | "Incentives"
+      | "Payouts";
+    direction: "credit" | "debit";
+    date: string;
+    amount: number;
+    status: "Credited" | "Settled" | "Processing";
+  }>;
+}
+
 export const dashboardApi = {
+  getOverview: async (params?: {
+    period?: string;
+    from?: string;
+    to?: string;
+  }): Promise<DistributorDashboardOverview> => {
+    const res = await baseApi.get<{ data: DistributorDashboardOverview }>(
+      "/distributors/dashboard",
+      { params },
+    );
+    return res.data.data;
+  },
   getSummary: async (): Promise<DashboardSummary> =>
     withFallback(
       async () => {
@@ -66,18 +186,12 @@ export const dashboardApi = {
 };
 
 export const ordersApi = {
-  list: async (): Promise<DistributorOrder[]> =>
-    withFallback(
-      async () => {
-        const res = await baseApi.get<{ orders?: DistributorOrder[]; data?: DistributorOrder[] }>(
-          "/distributor/orders",
-        );
-        const list = res.data?.orders || res.data?.data;
-        if (Array.isArray(list)) return list;
-        throw new Error("Fallback");
-      },
-      () => readDistributorDb().orders.filter((o) => !o.isDeleted),
-    ),
+  list: async (): Promise<DistributorOrder[]> => {
+    const res = await baseApi.get<{ orders?: DistributorOrder[]; data?: DistributorOrder[] }>(
+      "/distributors/orders",
+    );
+    return res.data?.orders || res.data?.data || [];
+  },
 
   create: async (payload: CreateOrderFormValues): Promise<DistributorOrder> => {
     const db = readDistributorDb();
@@ -362,6 +476,23 @@ export const networkApi = {
     return res.data;
   },
 
+  getRecommendationsTracking: async (): Promise<RecommendationsTrackingResponse> => {
+    const res = await baseApi.get<RecommendationsTrackingResponse>(
+      "/distributors/recommendations",
+    );
+    return res.data;
+  },
+
+  recordRecommendationShare: async (
+    productId: string,
+  ): Promise<{ success: boolean; recommendation: ProductRecommendationTracking }> => {
+    const res = await baseApi.post<{
+      success: boolean;
+      recommendation: ProductRecommendationTracking;
+    }>("/distributors/recommendations/share", { productId });
+    return res.data;
+  },
+
   addPartnerToTree: async (
     payload: AddNetworkPartnerFormValues,
   ): Promise<NetworkNode> => {
@@ -500,58 +631,43 @@ export const networkApi = {
 };
 
 export const financeApi = {
-  getWallet: async (): Promise<WalletSummary> =>
-    withFallback(
-      async () => {
-        const res = await baseApi.get<{ data: WalletSummary }>("/distributor/wallet");
-        if (res.data?.data) return res.data.data;
-        throw new Error("Fallback");
-      },
-      () => readDistributorDb().wallet,
-    ),
+  getWallet: async (): Promise<WalletSummary> => {
+    const res = await baseApi.get<{ data: WalletSummary }>("/distributors/wallet");
+    return res.data.data;
+  },
 
-  listTransactions: async (): Promise<WalletTransaction[]> =>
-    withFallback(
-      async () => {
-        const res = await baseApi.get<{ data: WalletTransaction[] }>("/distributor/transactions");
-        if (Array.isArray(res.data?.data)) return res.data.data;
-        throw new Error("Fallback");
-      },
-      () => readDistributorDb().transactions,
-    ),
+  listTransactions: async (): Promise<WalletTransaction[]> => {
+    const res = await baseApi.get<{ transactions?: WalletTransaction[]; data?: WalletTransaction[] }>(
+      "/distributors/transactions",
+    );
+    return res.data?.transactions || res.data?.data || [];
+  },
 
-  listStatements: async (): Promise<StatementRecord[]> =>
-    withFallback(
-      async () => {
-        const res = await baseApi.get<{ data: StatementRecord[] }>("/distributor/statements");
-        if (Array.isArray(res.data?.data)) return res.data.data;
-        throw new Error("Fallback");
-      },
-      () => readDistributorDb().statements,
-    ),
+  listStatements: async (): Promise<StatementRecord[]> => {
+    const res = await baseApi.get<{ statements?: StatementRecord[]; data?: StatementRecord[] }>(
+      "/distributors/statements",
+    );
+    return res.data?.statements || res.data?.data || [];
+  },
 
   requestPayout: async (payload: PayoutRequestFormValues): Promise<WalletTransaction> => {
-    const db = readDistributorDb();
-    if (payload.amount > db.wallet.availableBalance) {
-      throw new Error("Insufficient available wallet balance for this payout");
-    }
-
-    db.wallet.availableBalance -= payload.amount;
-    const txn: WalletTransaction = {
-      id: `txn-${Date.now()}`,
-      referenceId: `PAY-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${Math.floor(10 + Math.random() * 89)}`,
-      date: new Date().toISOString().slice(0, 16).replace("T", " "),
-      description: `NEFT Bank Payout to ${db.wallet.bankAccount.bankName} (${db.wallet.bankAccount.accountNumberMasked})${payload.remarks ? ` — ${payload.remarks}` : ""}`,
-      type: "Payout",
-      direction: "Debit",
-      amount: payload.amount,
-      balanceAfter: db.wallet.availableBalance,
-      status: "Processing",
-    };
-
-    db.transactions = [txn, ...db.transactions];
-    writeDistributorDb(db);
-    return txn;
+    const res = await baseApi.post<{ payout?: WalletTransaction; message?: string }>(
+      "/distributors/payouts",
+      payload,
+    );
+    return (
+      res.data?.payout || {
+        id: `wd-${Date.now()}`,
+        referenceId: `PAYOUT-${Date.now()}`,
+        date: new Date().toLocaleString("en-IN"),
+        description: "Distributor Wallet Payout Request",
+        type: "Payout",
+        direction: "Debit",
+        amount: payload.amount,
+        balanceAfter: 0,
+        status: "Pending",
+      }
+    );
   },
 };
 
@@ -654,11 +770,40 @@ export const systemApi = {
 };
 
 export const lockInventoryApi = {
+  createPaymentOrder: async (payload: {
+    items: Array<{ productId: string; quantity: number }>;
+    gateway: "razorpay" | "stripe" | "test_gateway";
+    testMode?: boolean;
+  }): Promise<{
+    success: boolean;
+    gateway: string;
+    testMode: boolean;
+    amount: number;
+    currency: string;
+    orderId?: string;
+    keyId?: string;
+    paymentIntentId?: string;
+    clientSecret?: string;
+    publishableKey?: string;
+    receipt: string;
+  }> => {
+    const res = await baseApi.post("/lock-inventory/create-payment-order", payload);
+    return res.data;
+  },
+
   lockStock: async (payload: {
     items: Array<{ productId: string; quantity: number; unitPrice?: number }>;
     expiryDays?: number;
     notes?: string;
     mode?: "LOCKED" | "HELD";
+    payment?: {
+      gateway: string;
+      gatewayOrderId?: string;
+      gatewayPaymentId?: string;
+      signature?: string;
+      amount?: number;
+      testMode?: boolean;
+    };
   }): Promise<{ success: boolean; message: string; records: LockInventoryRecord[] }> => {
     const res = await baseApi.post<{
       success: boolean;

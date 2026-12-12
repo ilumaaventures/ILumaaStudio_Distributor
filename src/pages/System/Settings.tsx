@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
   Bell,
+  Calculator,
   ChevronRight,
   Headset,
   Shield,
@@ -13,6 +14,7 @@ import { useAppSelector } from "../../redux/store";
 import WarehouseOperationsSettings from "./settings/WarehouseOperationsSettings";
 import SecuritySettings from "./settings/SecuritySettings";
 import NotificationSettings from "./settings/NotificationSettings";
+import CommissionCalculatorSettings from "./settings/CommissionCalculatorSettings";
 import SupportTicketPage from "../Support/SupportTicketPage";
 
 interface SettingModule {
@@ -53,6 +55,15 @@ const SETTING_MODULES: SettingModule[] = [
       "bg-amber-50 text-amber-600 border-amber-100 dark:bg-amber-950/40 dark:border-amber-900",
   },
   {
+    id: "calculator",
+    title: "Commission Calculator",
+    description:
+      "Simulate Product Recommendation Pool payouts across SuperAdmin-allowed levels using geometric decay.",
+    icon: Calculator,
+    color:
+      "bg-emerald-50 text-emerald-600 border-emerald-100 dark:bg-emerald-950/40 dark:border-emerald-900",
+  },
+  {
     id: "support",
     title: "Support & Helpdesk",
     description:
@@ -87,6 +98,8 @@ export default function Settings() {
         return <SecuritySettings />;
       case "notifications":
         return <NotificationSettings />;
+      case "calculator":
+        return <CommissionCalculatorSettings />;
       case "support":
         return <SupportTicketPage />;
       default:

@@ -97,8 +97,8 @@ export default function Transactions() {
     <div className="space-y-6">
       <PageHeader
         icon={Receipt}
-        title="Financial Transactions Ledger"
-        subtitle="Audit every commission credit, order settlement, and NEFT bank payout"
+        title="My Payments & Transactions"
+        subtitle="Track all your stock-lock gateway payments (Razorpay, Stripe, Test) and payout requests"
         count={txns.length}
         countLabel="Entries"
         onRefresh={() => refetch()}
@@ -150,9 +150,7 @@ export default function Transactions() {
             onChange: setTypeFilter,
             options: [
               "All",
-              "Commission",
-              "Order Settlement",
-              "Bonus",
+              "Stock Lock",
               "Payout",
             ],
           },

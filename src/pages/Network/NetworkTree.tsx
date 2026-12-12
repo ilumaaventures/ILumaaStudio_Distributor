@@ -139,7 +139,11 @@ export default function NetworkTree() {
   }, [rootNode, activeSelected]);
 
   const totalCommissionFlow = useMemo(
-    () => referredNodes.reduce((sum, n) => sum + (n.commissionContribution || 0), 0),
+    () =>
+      referredNodes.reduce(
+        (sum, n) => sum + (n.commissionContribution || 0),
+        0,
+      ),
     [referredNodes],
   );
 
@@ -268,7 +272,8 @@ export default function NetworkTree() {
                     : "bg-slate-100 dark:bg-slate-800 text-slate-500 border-slate-200 dark:border-slate-700"
                 }`}
               >
-                {node.levelLabel || `L${node.uplineLevel ?? Math.max(1, node.level + 1)}`}
+                {node.levelLabel ||
+                  `L${node.uplineLevel ?? Math.max(1, node.level + 1)}`}
               </span>
               {node.level > 0 && (
                 <span
@@ -288,7 +293,8 @@ export default function NetworkTree() {
             <div className="flex items-center gap-1">
               {(!mlmSummary ||
                 (mlmSummary.config.generationConfig.enabled &&
-                  node.level < mlmSummary.config.generationConfig.maxGenerations)) && (
+                  node.level <
+                    mlmSummary.config.generationConfig.maxGenerations)) && (
                 <button
                   type="button"
                   onClick={(e) => {
@@ -509,8 +515,8 @@ export default function NetworkTree() {
         icon={Network}
         title="My Network · Referred Children & MLM Hierarchy"
         subtitle="View your directly referred L1 partners and their multi-level downline hierarchy"
-        count={referredNodes.length}
-        countLabel="Referred Partners"
+        // count={referredNodes.length}
+        // countLabel="Referred Partners"
         onRefresh={() => refetch()}
         isRefreshing={isFetching}
         secondaryActions={[
@@ -595,7 +601,9 @@ export default function NetworkTree() {
 
           {mlmSummary.upline.length > 0 && (
             <div className="flex items-center gap-2 flex-wrap text-[11px] pt-1 border-t border-slate-100 dark:border-slate-800">
-              <span className="font-semibold text-slate-500">Permitted Upline Levels:</span>
+              <span className="font-semibold text-slate-500">
+                Permitted Upline Levels:
+              </span>
               {mlmSummary.upline.map((u) => (
                 <span
                   key={u.id}
@@ -796,7 +804,8 @@ export default function NetworkTree() {
                 Unable to load network tree
               </p>
               <p className="text-xs text-slate-500">
-                Please ensure your session is active and refresh to load your referred partners.
+                Please ensure your session is active and refresh to load your
+                referred partners.
               </p>
             </div>
           ) : viewMode === "tree" ? (
@@ -842,7 +851,9 @@ export default function NetworkTree() {
                       No Referred Downline Children Yet
                     </p>
                     <p className="text-[11px] text-slate-500">
-                      Only partners referred under your code and their children appear in this tree. Share your referral link or add a direct L1 partner!
+                      Only partners referred under your code and their children
+                      appear in this tree. Share your referral link or add a
+                      direct L1 partner!
                     </p>
                   </div>
                 )}
@@ -892,137 +903,141 @@ export default function NetworkTree() {
             <div className="space-y-4">
               {referredLevelBands.length === 0 ? (
                 <div className="py-12 text-center text-xs text-slate-500">
-                  No referred child levels yet. Onboard a direct L1 partner to view level-wise flows.
+                  No referred child levels yet. Onboard a direct L1 partner to
+                  view level-wise flows.
                 </div>
               ) : (
                 referredLevelBands
                   .filter(
-                    (band) => levelFilter === "ALL" || band.level === levelFilter,
+                    (band) =>
+                      levelFilter === "ALL" || band.level === levelFilter,
                   )
                   .map((band, bandIdx, arr) => {
-                  const visibleNodes = band.nodes.filter(nodeMatchesFilter);
-                  return (
-                    <div key={band.level} className="space-y-3">
-                      <div
-                        className={`rounded-2xl border-2 p-4 ${band.theme.border} ${band.theme.bgSoft}`}
-                      >
-                        {/* Level Band Header */}
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-200/70 dark:border-slate-700/60">
-                          <div className="flex items-center gap-2.5">
-                            <span
-                              className={`w-7 h-7 rounded-xl ${band.theme.bgSolid} text-white font-extrabold text-xs flex items-center justify-center`}
-                            >
-                              L{band.level}
-                            </span>
-                            <div>
-                              <h3 className="text-xs font-extrabold text-slate-900 dark:text-white">
-                                {band.theme.label}
-                              </h3>
-                              <p className="text-[11px] text-slate-500">
-                                {visibleNodes.length} partner(s) · Override
-                                Rate:{" "}
-                                <strong>{band.theme.overrideRate}%</strong>
-                              </p>
+                    const visibleNodes = band.nodes.filter(nodeMatchesFilter);
+                    return (
+                      <div key={band.level} className="space-y-3">
+                        <div
+                          className={`rounded-2xl border-2 p-4 ${band.theme.border} ${band.theme.bgSoft}`}
+                        >
+                          {/* Level Band Header */}
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-200/70 dark:border-slate-700/60">
+                            <div className="flex items-center gap-2.5">
+                              <span
+                                className={`w-7 h-7 rounded-xl ${band.theme.bgSolid} text-white font-extrabold text-xs flex items-center justify-center`}
+                              >
+                                L{band.level}
+                              </span>
+                              <div>
+                                <h3 className="text-xs font-extrabold text-slate-900 dark:text-white">
+                                  {band.theme.label}
+                                </h3>
+                                <p className="text-[11px] text-slate-500">
+                                  {visibleNodes.length} partner(s) · Override
+                                  Rate:{" "}
+                                  <strong>{band.theme.overrideRate}%</strong>
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-4 text-xs">
+                              <div>
+                                <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                                  Level Volume
+                                </span>
+                                <span className="font-extrabold text-slate-900 dark:text-white">
+                                  {formatCurrency(band.totalPv)}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                                  Commission Flow
+                                </span>
+                                <span
+                                  className={`font-extrabold ${band.theme.textAccent}`}
+                                >
+                                  {formatCurrency(band.totalFlow)}
+                                </span>
+                              </div>
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-4 text-xs">
-                            <div>
-                              <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                                Level Volume
-                              </span>
-                              <span className="font-extrabold text-slate-900 dark:text-white">
-                                {formatCurrency(band.totalPv)}
-                              </span>
+                          {/* Level Nodes Grid */}
+                          {visibleNodes.length === 0 ? (
+                            <p className="text-xs text-slate-400 py-2">
+                              No partners at this level match your search.
+                            </p>
+                          ) : (
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                              {visibleNodes.map((node) => {
+                                const isSelected =
+                                  activeSelected?.id === node.id;
+                                return (
+                                  <div
+                                    key={node.id}
+                                    onClick={() => handleSelectNode(node.id)}
+                                    className={`p-3 rounded-xl bg-white dark:bg-slate-900 border transition cursor-pointer space-y-2 ${
+                                      isSelected
+                                        ? `${band.theme.border} ring-2 ${band.theme.ring}`
+                                        : "border-slate-200/80 dark:border-slate-800 hover:border-slate-300"
+                                    }`}
+                                  >
+                                    <div className="flex items-center justify-between gap-2">
+                                      <div className="flex items-center gap-2.5 min-w-0">
+                                        <div
+                                          className={`w-8 h-8 rounded-lg ${band.theme.bgSolid} text-white text-xs font-bold flex items-center justify-center shrink-0`}
+                                        >
+                                          {node.avatarInitials}
+                                        </div>
+                                        <div className="min-w-0">
+                                          <p className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
+                                            {node.name}
+                                          </p>
+                                          <p className="text-[10px] font-mono text-slate-400">
+                                            {node.code} · {node.city}
+                                          </p>
+                                        </div>
+                                      </div>
+                                      <StatusBadge status={node.status} />
+                                    </div>
+
+                                    <div className="flex items-center justify-between text-[11px] pt-2 border-t border-slate-100 dark:border-slate-800">
+                                      <span className="text-slate-500 truncate">
+                                        {node.sponsorName
+                                          ? `From: ${node.sponsorName}`
+                                          : "Root Node"}
+                                      </span>
+                                      <span
+                                        className={`font-extrabold ${band.theme.textAccent}`}
+                                      >
+                                        +
+                                        {formatCurrency(
+                                          node.commissionContribution,
+                                        )}{" "}
+                                        flow
+                                      </span>
+                                    </div>
+                                  </div>
+                                );
+                              })}
                             </div>
-                            <div>
-                              <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                                Commission Flow
-                              </span>
-                              <span
-                                className={`font-extrabold ${band.theme.textAccent}`}
-                              >
-                                {formatCurrency(band.totalFlow)}
-                              </span>
-                            </div>
-                          </div>
+                          )}
                         </div>
 
-                        {/* Level Nodes Grid */}
-                        {visibleNodes.length === 0 ? (
-                          <p className="text-xs text-slate-400 py-2">
-                            No partners at this level match your search.
-                          </p>
-                        ) : (
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            {visibleNodes.map((node) => {
-                              const isSelected = activeSelected?.id === node.id;
-                              return (
-                                <div
-                                  key={node.id}
-                                  onClick={() => handleSelectNode(node.id)}
-                                  className={`p-3 rounded-xl bg-white dark:bg-slate-900 border transition cursor-pointer space-y-2 ${
-                                    isSelected
-                                      ? `${band.theme.border} ring-2 ${band.theme.ring}`
-                                      : "border-slate-200/80 dark:border-slate-800 hover:border-slate-300"
-                                  }`}
-                                >
-                                  <div className="flex items-center justify-between gap-2">
-                                    <div className="flex items-center gap-2.5 min-w-0">
-                                      <div
-                                        className={`w-8 h-8 rounded-lg ${band.theme.bgSolid} text-white text-xs font-bold flex items-center justify-center shrink-0`}
-                                      >
-                                        {node.avatarInitials}
-                                      </div>
-                                      <div className="min-w-0">
-                                        <p className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
-                                          {node.name}
-                                        </p>
-                                        <p className="text-[10px] font-mono text-slate-400">
-                                          {node.code} · {node.city}
-                                        </p>
-                                      </div>
-                                    </div>
-                                    <StatusBadge status={node.status} />
-                                  </div>
-
-                                  <div className="flex items-center justify-between text-[11px] pt-2 border-t border-slate-100 dark:border-slate-800">
-                                    <span className="text-slate-500 truncate">
-                                      {node.sponsorName
-                                        ? `From: ${node.sponsorName}`
-                                        : "Root Node"}
-                                    </span>
-                                    <span
-                                      className={`font-extrabold ${band.theme.textAccent}`}
-                                    >
-                                      +
-                                      {formatCurrency(
-                                        node.commissionContribution,
-                                      )}{" "}
-                                      flow
-                                    </span>
-                                  </div>
-                                </div>
-                              );
-                            })}
+                        {bandIdx < arr.length - 1 && (
+                          <div className="flex items-center justify-center">
+                            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-500">
+                              <ArrowDown size={12} className="text-[#004AC6]" />
+                              <span>
+                                Flows to Level {arr[bandIdx + 1].level} (
+                                {arr[bandIdx + 1].theme.overrideRate}%
+                                Commission)
+                              </span>
+                            </div>
                           </div>
                         )}
                       </div>
-
-                      {bandIdx < arr.length - 1 && (
-                        <div className="flex items-center justify-center">
-                          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-500">
-                            <ArrowDown size={12} className="text-[#004AC6]" />
-                            <span>
-                              Flows to Level {arr[bandIdx + 1].level} (
-                              {arr[bandIdx + 1].theme.overrideRate}% Commission)
-                            </span>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })
+                    );
+                  })
               )}
             </div>
           ) : (
@@ -1032,7 +1047,9 @@ export default function NetworkTree() {
                   No referred child partners under your hub yet.
                 </div>
               ) : (
-                (rootNode.children || []).map((child) => renderOutlineNode(child, 0))
+                (rootNode.children || []).map((child) =>
+                  renderOutlineNode(child, 0),
+                )
               )}
             </div>
           )}
@@ -1096,7 +1113,9 @@ export default function NetworkTree() {
                               onClick={() => setSelectedNodeId(step.id)}
                               className={`px-2 py-0.5 rounded-md font-bold border cursor-pointer ${st.badgeClasses}`}
                             >
-                              {step.level === 0 ? "You" : `L${step.level} ${step.name.split(" ")[0]}`}
+                              {step.level === 0
+                                ? "You"
+                                : `L${step.level} ${step.name.split(" ")[0]}`}
                             </button>
                             {i < sponsorTrail.length - 1 && (
                               <ArrowRight
@@ -1187,32 +1206,38 @@ export default function NetworkTree() {
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-extrabold text-purple-800 dark:text-purple-300 flex items-center gap-1.5">
                         <Building2 size={13} />
-                        Referred Businesses ({activeSelected.referredBusinesses?.length || 0})
+                        Referred Businesses (
+                        {activeSelected.referredBusinesses?.length || 0})
                       </span>
                       <span className="text-[10px] font-bold text-purple-600">
-                        Team Total: {activeSelected.teamReferredBusinessesCount ?? 0}
+                        Team Total:{" "}
+                        {activeSelected.teamReferredBusinessesCount ?? 0}
                       </span>
                     </div>
                     {(activeSelected.referredBusinesses || []).length > 0 ? (
                       <div className="space-y-1.5 max-h-36 overflow-y-auto">
-                        {(activeSelected.referredBusinesses || []).map((biz) => (
-                          <div
-                            key={biz.id}
-                            className="flex items-center justify-between gap-2 text-[11px] bg-white dark:bg-slate-900 rounded-lg px-2.5 py-1.5 border border-purple-100 dark:border-purple-900/40"
-                          >
-                            <div className="min-w-0">
-                              <p className="font-bold text-slate-900 dark:text-white truncate">
-                                {biz.businessName}
-                              </p>
-                              <p className="text-[10px] text-slate-400 truncate">
-                                {biz.subdomain ? `${biz.subdomain}.studio.localhost` : biz.city || "Merchant"}
-                              </p>
+                        {(activeSelected.referredBusinesses || []).map(
+                          (biz) => (
+                            <div
+                              key={biz.id}
+                              className="flex items-center justify-between gap-2 text-[11px] bg-white dark:bg-slate-900 rounded-lg px-2.5 py-1.5 border border-purple-100 dark:border-purple-900/40"
+                            >
+                              <div className="min-w-0">
+                                <p className="font-bold text-slate-900 dark:text-white truncate">
+                                  {biz.businessName}
+                                </p>
+                                <p className="text-[10px] text-slate-400 truncate">
+                                  {biz.subdomain
+                                    ? `${biz.subdomain}.studio.localhost`
+                                    : biz.city || "Merchant"}
+                                </p>
+                              </div>
+                              <span className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-emerald-100 text-emerald-700 shrink-0">
+                                {biz.status || "pending"}
+                              </span>
                             </div>
-                            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-emerald-100 text-emerald-700 shrink-0">
-                              {biz.status || "pending"}
-                            </span>
-                          </div>
-                        ))}
+                          ),
+                        )}
                       </div>
                     ) : (
                       <p className="text-[11px] text-slate-500">
@@ -1256,7 +1281,9 @@ export default function NetworkTree() {
                       className={`p-3 rounded-xl border ${t.border} ${t.bgSoft} space-y-1`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className={`text-xs font-extrabold ${t.textAccent}`}>
+                        <span
+                          className={`text-xs font-extrabold ${t.textAccent}`}
+                        >
                           G{rule.generation} (Downline)
                         </span>
                         <span className="text-[11px] font-black text-slate-700 dark:text-slate-200">

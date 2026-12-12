@@ -22,22 +22,23 @@ import {
   Wallet,
 } from "lucide-react";
 import { useAppSelector } from "../../redux/store";
-import {
-  LOW_STOCK_PRODUCTS_SAMPLE,
-  NETWORK_LEVELS_SAMPLE,
-  PERIOD_DATA,
-  PERIOD_LABELS,
-  RECENT_NETWORK_JOINERS_SAMPLE,
-  RECENT_ORDERS_SAMPLE,
-  RECENT_TRANSACTIONS_SAMPLE,
-  RECOMMENDED_PRODUCTS_SAMPLE,
-  type RecentOrderSample,
-  type ReportingPeriod,
-} from "../../data/dashboardMockData";
+import { useDashboardOverview } from "../../hooks/queries/useDistributorQueries";
+import type { DistributorDashboardOverview } from "../../api/distributorApi";
+
+type ReportingPeriod = "7d" | "30d" | "this_month" | "last_month";
+
+const PERIOD_LABELS: Record<ReportingPeriod, string> = {
+  "7d": "7 Days",
+  "30d": "30 Days",
+  this_month: "This Month",
+  last_month: "Last Month",
+};
+
+type RecentOrderItem = DistributorDashboardOverview["recentOrders"][number];
 
 const formatINR = (val: number) => `₹${val.toLocaleString("en-IN")}`;
 
-const ORDER_STATUS_STYLES: Record<RecentOrderSample["status"], string> = {
+const ORDER_STATUS_STYLES: Record<RecentOrderItem["status"], string> = {
   Processing: "bg-amber-50 text-amber-700 border-amber-200",
   Shipped: "bg-blue-50 text-blue-700 border-blue-200",
   Delivered: "bg-emerald-50 text-emerald-700 border-emerald-200",
@@ -48,21 +49,71 @@ const ORDER_STATUS_STYLES: Record<RecentOrderSample["status"], string> = {
 export default function ManageDashboard() {
   const { user } = useAppSelector((state) => state.auth);
   const [period, setPeriod] = useState<ReportingPeriod>("30d");
-  const [dateRange, setDateRange] = useState({
-    from: "2026-11-09",
-    to: "2026-12-08",
-  });
+  const [customDateRange, setCustomDateRange] = useState<{
+    from: string;
+    to: string;
+  } | null>(null);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
-  const distributorName = user?.name || "Aarav Sharma";
+  const { data: overview, isLoading, isError, refetch } = useDashboardOverview({
+    period,
+    from: customDateRange?.from || undefined,
+    to: customDateRange?.to || undefined,
+  });
+
+  const dateRange = customDateRange ?? overview?.dateRange ?? {
+    from: "",
+    to: "",
+  };
+
+  const distributorName =
+    overview?.distributor?.name || user?.name || "Distributor";
   const accountStatus: "Active" | "Pending" | "Suspended" =
-    user?.isActive === false
+    overview?.distributor?.status ||
+    (user?.isActive === false
       ? "Suspended"
       : String(user?.kycStatus || "").toUpperCase() === "PENDING"
         ? "Pending"
-        : "Active";
+        : "Active");
 
-  const activeData = PERIOD_DATA[period];
+  const activeData = useMemo(() => {
+    if (!overview) {
+      return {
+        totalEarnings: 0,
+        earningsDelta: "Loading...",
+        totalSales: 0,
+        salesDelta: "Loading...",
+        referralSales: 0,
+        referralDelta: "Loading...",
+        networkMembers: 0,
+        networkDelta: "Loading...",
+        availableInventory: 0,
+        inventoryNote: "0 active SKUs",
+        pendingPayouts: 0,
+        payoutNote: "—",
+        earningsBreakdown: {
+          referralCommission: 0,
+          retailProfit: 0,
+          networkCommission: 0,
+          incentives: 0,
+        },
+        chartSeries: [
+          { label: "Wk 1", customerSales: 0, referralSales: 0, stockResale: 0, distributorEarnings: 0 },
+          { label: "Wk 2", customerSales: 0, referralSales: 0, stockResale: 0, distributorEarnings: 0 },
+          { label: "Wk 3", customerSales: 0, referralSales: 0, stockResale: 0, distributorEarnings: 0 },
+          { label: "Wk 4", customerSales: 0, referralSales: 0, stockResale: 0, distributorEarnings: 0 },
+        ],
+      };
+    }
+    return {
+      ...overview.kpis,
+      earningsBreakdown: overview.earningsBreakdown,
+      chartSeries:
+        overview.chartSeries.length > 0
+          ? overview.chartSeries
+          : [{ label: "Current", customerSales: 0, referralSales: 0, stockResale: 0, distributorEarnings: 0 }],
+    };
+  }, [overview]);
 
   const breakdownItems = useMemo(() => {
     const b = activeData.earningsBreakdown;
@@ -184,7 +235,7 @@ export default function ManageDashboard() {
   const quickActions = [
     { label: "Browse Products", to: "/products", icon: ShoppingBag },
     { label: "Recommend Products", to: "/products", icon: Share2 },
-    { label: "Manage Inventory", to: "/inventory", icon: Boxes },
+    { label: "Lock Inventory", to: "/lock-inventory", icon: Boxes },
     { label: "View Orders", to: "/orders", icon: ShoppingCart },
     { label: "Invite Distributor", to: "/referrals", icon: UserPlus },
     { label: "View My Network", to: "/network-tree", icon: Network },
@@ -225,7 +276,10 @@ export default function ManageDashboard() {
                 <button
                   key={key}
                   type="button"
-                  onClick={() => setPeriod(key)}
+                  onClick={() => {
+                    setCustomDateRange(null);
+                    setPeriod(key);
+                  }}
                   className={`px-2.5 py-1.5 rounded-lg transition cursor-pointer ${
                     period === key
                       ? "bg-[#004AC6] text-white shadow-2xs"
@@ -245,7 +299,7 @@ export default function ManageDashboard() {
                 aria-label="Start date"
                 value={dateRange.from}
                 onChange={(e) =>
-                  setDateRange((prev) => ({ ...prev, from: e.target.value }))
+                  setCustomDateRange({ from: e.target.value, to: dateRange.to })
                 }
                 className="bg-transparent text-slate-700 dark:text-slate-200 font-semibold outline-none text-[11px]"
               />
@@ -255,7 +309,7 @@ export default function ManageDashboard() {
                 aria-label="End date"
                 value={dateRange.to}
                 onChange={(e) =>
-                  setDateRange((prev) => ({ ...prev, to: e.target.value }))
+                  setCustomDateRange({ from: dateRange.from, to: e.target.value })
                 }
                 className="bg-transparent text-slate-700 dark:text-slate-200 font-semibold outline-none text-[11px]"
               />
@@ -263,6 +317,25 @@ export default function ManageDashboard() {
           </div>
         </div>
       </section>
+
+      {isError && (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 dark:bg-rose-950/30 dark:border-rose-900 px-4 py-3 flex items-center justify-between gap-3 text-xs text-rose-700 dark:text-rose-300">
+          <span>Unable to load live dashboard metrics from the server.</span>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="px-3 py-1 rounded-lg bg-rose-600 text-white font-bold hover:bg-rose-700 transition cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {isLoading && !overview && (
+        <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 text-xs font-semibold text-slate-500">
+          Syncing live distributor metrics...
+        </div>
+      )}
 
       {/* 2. Business Overview – 6 KPI Cards */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
@@ -320,7 +393,10 @@ export default function ManageDashboard() {
                 <button
                   key={key}
                   type="button"
-                  onClick={() => setPeriod(key)}
+                  onClick={() => {
+                    setCustomDateRange(null);
+                    setPeriod(key);
+                  }}
                   className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
                     period === key
                       ? "bg-white dark:bg-slate-900 text-[#004AC6] shadow-2xs font-bold"
@@ -626,7 +702,14 @@ export default function ManageDashboard() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {RECENT_ORDERS_SAMPLE.map((ord) => (
+              {(overview?.recentOrders || []).length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-8 text-center text-xs text-slate-400">
+                    No customer orders recorded yet. Share product links or lock stock to start selling.
+                  </td>
+                </tr>
+              ) : (
+                (overview?.recentOrders || []).map((ord) => (
                 <tr
                   key={ord.id}
                   className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors"
@@ -665,7 +748,8 @@ export default function ManageDashboard() {
                     </span>
                   </td>
                 </tr>
-              ))}
+                ))
+              )}
             </tbody>
           </table>
         </div>
@@ -694,10 +778,22 @@ export default function ManageDashboard() {
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[
-              { label: "Recommended Products", val: "18" },
-              { label: "Total Link Clicks", val: "4,820" },
-              { label: "Orders Generated", val: "128" },
-              { label: "Conversion Rate", val: "2.66%" },
+              {
+                label: "Recommended Products",
+                val: String(overview?.recommendations.totalRecommended ?? 0),
+              },
+              {
+                label: "Total Link Clicks",
+                val: (overview?.recommendations.totalClicks ?? 0).toLocaleString("en-IN"),
+              },
+              {
+                label: "Orders Generated",
+                val: (overview?.recommendations.ordersGenerated ?? 0).toLocaleString("en-IN"),
+              },
+              {
+                label: "Conversion Rate",
+                val: `${overview?.recommendations.conversionRate ?? 0}%`,
+              },
             ].map((stat) => (
               <div
                 key={stat.label}
@@ -714,7 +810,12 @@ export default function ManageDashboard() {
           </div>
 
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
-            {RECOMMENDED_PRODUCTS_SAMPLE.map((item) => (
+            {(overview?.recommendations.items || []).length === 0 ? (
+              <div className="py-6 text-center text-xs text-slate-400">
+                No product recommendation links tracked yet.
+              </div>
+            ) : (
+              (overview?.recommendations.items || []).map((item) => (
               <div
                 key={item.id}
                 className="py-3 first:pt-1 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
@@ -752,7 +853,8 @@ export default function ManageDashboard() {
                   </span>
                 </div>
               </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
 
@@ -768,7 +870,7 @@ export default function ManageDashboard() {
               </p>
             </div>
             <Link
-              to="/inventory"
+              to="/lock-inventory"
               className="inline-flex items-center gap-1 text-xs font-bold text-[#004AC6] hover:underline shrink-0"
             >
               View Inventory <ArrowRight size={13} />
@@ -777,10 +879,10 @@ export default function ManageDashboard() {
 
           <div className="grid grid-cols-2 gap-3">
             {[
-              { label: "Total Products", val: "32 SKUs" },
-              { label: "Available Stock", val: "1,420" },
-              { label: "Reserved Stock", val: "185" },
-              { label: "Low Stock Items", val: "4 SKUs" },
+              { label: "Total Products", val: `${overview?.inventory.totalProducts ?? 0} SKUs` },
+              { label: "Available Stock", val: (overview?.inventory.availableStock ?? 0).toLocaleString("en-IN") },
+              { label: "Reserved Stock", val: (overview?.inventory.reservedStock ?? 0).toLocaleString("en-IN") },
+              { label: "Low Stock Items", val: `${overview?.inventory.lowStockCount ?? 0} SKUs` },
             ].map((stat) => (
               <div
                 key={stat.label}
@@ -803,7 +905,12 @@ export default function ManageDashboard() {
             </div>
 
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
-              {LOW_STOCK_PRODUCTS_SAMPLE.map((item) => (
+              {(overview?.inventory.lowStockProducts || []).length === 0 ? (
+                <div className="py-5 text-center text-xs text-slate-400">
+                  No low-stock locked items right now.
+                </div>
+              ) : (
+                (overview?.inventory.lowStockProducts || []).map((item) => (
                 <div
                   key={item.id}
                   className="py-2.5 first:pt-1 last:pb-0 flex items-center justify-between gap-3"
@@ -838,7 +945,8 @@ export default function ManageDashboard() {
                     {item.status}
                   </span>
                 </div>
-              ))}
+                ))
+              )}
             </div>
           </div>
         </div>
@@ -865,10 +973,10 @@ export default function ManageDashboard() {
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {[
-            { label: "Total Network Members", val: "48", icon: Users },
-            { label: "Direct Referrals", val: "14", icon: UserPlus },
-            { label: "Active Distributors", val: "41", icon: CheckCircle2 },
-            { label: "Network Growth", val: "+14.3%", icon: TrendingUp },
+            { label: "Total Network Members", val: String(overview?.network.totalMembers ?? 0), icon: Users },
+            { label: "Direct Referrals", val: String(overview?.network.directReferrals ?? 0), icon: UserPlus },
+            { label: "Active Distributors", val: String(overview?.network.activeDistributors ?? 0), icon: CheckCircle2 },
+            { label: "Network Growth", val: overview?.network.growthPct ?? "0%", icon: TrendingUp },
           ].map((stat) => {
             const Icon = stat.icon;
             return (
@@ -897,7 +1005,10 @@ export default function ManageDashboard() {
               Level-Wise Distribution
             </h3>
             <div className="space-y-3">
-              {NETWORK_LEVELS_SAMPLE.map((lvl) => (
+              {(overview?.network.levels || []).length === 0 ? (
+                <p className="text-xs text-slate-400 py-3">No downline levels yet.</p>
+              ) : (
+                (overview?.network.levels || []).map((lvl) => (
                 <div key={lvl.level} className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-semibold text-slate-700 dark:text-slate-300">
@@ -914,7 +1025,8 @@ export default function ManageDashboard() {
                     />
                   </div>
                 </div>
-              ))}
+                ))
+              )}
             </div>
           </div>
 
@@ -924,7 +1036,12 @@ export default function ManageDashboard() {
               Recent Distributor Joining Activity
             </h3>
             <div className="divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-200/70 dark:border-slate-800 px-3.5">
-              {RECENT_NETWORK_JOINERS_SAMPLE.map((joiner) => (
+              {(overview?.network.recentJoiners || []).length === 0 ? (
+                <p className="py-5 text-center text-xs text-slate-400">
+                  No recent partner joinings yet.
+                </p>
+              ) : (
+                (overview?.network.recentJoiners || []).map((joiner) => (
                 <div
                   key={joiner.name}
                   className="py-2.5 flex items-center justify-between gap-3 text-xs"
@@ -956,7 +1073,8 @@ export default function ManageDashboard() {
                     {joiner.status}
                   </span>
                 </div>
-              ))}
+                ))
+              )}
             </div>
           </div>
         </div>
@@ -994,7 +1112,14 @@ export default function ManageDashboard() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {RECENT_TRANSACTIONS_SAMPLE.map((txn) => (
+              {(overview?.recentTransactions || []).length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-8 text-center text-xs text-slate-400">
+                    No wallet or payment transactions recorded yet.
+                  </td>
+                </tr>
+              ) : (
+                (overview?.recentTransactions || []).map((txn) => (
                 <tr
                   key={txn.id}
                   className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors"
@@ -1043,7 +1168,8 @@ export default function ManageDashboard() {
                     </span>
                   </td>
                 </tr>
-              ))}
+                ))
+              )}
             </tbody>
           </table>
         </div>

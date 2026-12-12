@@ -78,26 +78,32 @@ export default function WalletEarnings() {
           </h2>
 
           <div className="space-y-3">
-            {[
-              {
-                label: "Direct Wholesale Margin",
-                amount: wallet?.directCommission ?? 0,
-                pct: 55,
-                barColor: "bg-[#004AC6]",
-              },
-              {
-                label: "Downline Network Override Bonus",
-                amount: wallet?.networkBonus ?? 0,
-                pct: 31,
-                barColor: "bg-teal-500",
-              },
-              {
-                label: "Rank Leadership Pool Incentive",
-                amount: wallet?.rankIncentive ?? 0,
-                pct: 14,
-                barColor: "bg-amber-500",
-              },
-            ].map((row) => (
+            {(() => {
+              const commAmt = wallet?.commissionEarned ?? wallet?.directCommission ?? 0;
+              const resaleAmt = wallet?.resaleEarnings ?? wallet?.networkBonus ?? 0;
+              const lockInvestedAmt = wallet?.totalLockInvested ?? 0;
+              const totalBase = Math.max(1, commAmt + resaleAmt);
+              return [
+                {
+                  label: "Recommendation Commission Earnings",
+                  amount: commAmt,
+                  pct: Math.round((commAmt / totalBase) * 100),
+                  barColor: "bg-[#004AC6]",
+                },
+                {
+                  label: `Product Resell Orders (${wallet?.resaleOrdersCount ?? 0} orders)`,
+                  amount: resaleAmt,
+                  pct: Math.round((resaleAmt / totalBase) * 100),
+                  barColor: "bg-teal-500",
+                },
+                {
+                  label: "Locked Inventory Investment",
+                  amount: lockInvestedAmt,
+                  pct: 100,
+                  barColor: "bg-amber-500",
+                },
+              ];
+            })().map((row) => (
               <div key={row.label} className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-slate-700 dark:text-slate-300">
