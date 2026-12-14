@@ -5,6 +5,7 @@ import {
   financeApi,
   growthApi,
   inventoryApi,
+  lockInventoryApi,
   networkApi,
   ordersApi,
   shipmentsApi,
@@ -26,8 +27,11 @@ export const queryKeys = {
   dashboard: ["distributor", "dashboard"] as const,
   orders: ["distributor", "orders"] as const,
   inventory: ["distributor", "inventory"] as const,
+  lockInventory: ["distributor", "lock-inventory"] as const,
   shipments: ["distributor", "shipments"] as const,
   networkTree: ["distributor", "network-tree"] as const,
+  mlmSummary: ["distributor", "mlm-summary"] as const,
+  recommendationsTracking: ["distributor", "recommendations-tracking"] as const,
   referrals: ["distributor", "referrals"] as const,
   referralDashboard: ["distributor", "referral-dashboard"] as const,
   mySupportTickets: ["distributor", "support-tickets"] as const,
@@ -39,6 +43,17 @@ export const queryKeys = {
   ranks: ["distributor", "ranks"] as const,
   recycleBin: ["distributor", "recycle-bin"] as const,
 };
+
+export function useDashboardOverview(params?: {
+  period?: string;
+  from?: string;
+  to?: string;
+}) {
+  return useQuery({
+    queryKey: [...queryKeys.dashboard, params?.period || "30d", params?.from || "", params?.to || ""],
+    queryFn: () => dashboardApi.getOverview(params),
+  });
+}
 
 export function useDashboardSummary() {
   return useQuery({
@@ -179,6 +194,20 @@ export function useNetworkTreeQuery() {
   return useQuery({
     queryKey: queryKeys.networkTree,
     queryFn: networkApi.getTree,
+  });
+}
+
+export function useMlmSummaryQuery() {
+  return useQuery({
+    queryKey: queryKeys.mlmSummary,
+    queryFn: networkApi.getMlmSummary,
+  });
+}
+
+export function useRecommendationsTrackingQuery() {
+  return useQuery({
+    queryKey: queryKeys.recommendationsTracking,
+    queryFn: networkApi.getRecommendationsTracking,
   });
 }
 
@@ -349,5 +378,86 @@ export function useSubmitSupportTicketMutation() {
       toast.success(`Support ticket ${res.ticketId} submitted`);
     },
     onError: (err) => toast.error(extractApiError(err, "Unable to submit ticket")),
+  });
+}
+
+export function useLockInventoryQuery(params?: {
+  status?: string;
+  search?: string;
+  page?: number;
+  limit?: number;
+}) {
+  return useQuery({
+    queryKey: [...queryKeys.lockInventory, params],
+    queryFn: () => lockInventoryApi.list(params),
+  });
+}
+
+export function useLockStockMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: {
+      items: Array<{ productId: string; quantity: number; unitPrice?: number }>;
+      expiryDays?: number;
+      notes?: string;
+      mode?: "LOCKED" | "HELD";
+      payment?: {
+        gateway: string;
+        gatewayOrderId?: string;
+        gatewayPaymentId?: string;
+        signature?: string;
+        amount?: number;
+        testMode?: boolean;
+      };
+    }) => lockInventoryApi.lockStock(payload),
+    onSuccess: (res) => {
+      qc.invalidateQueries({ queryKey: queryKeys.lockInventory });
+      qc.invalidateQueries({ queryKey: queryKeys.inventory });
+      qc.invalidateQueries({ queryKey: queryKeys.transactions });
+      qc.invalidateQueries({ queryKey: queryKeys.wallet });
+      qc.invalidateQueries({ queryKey: queryKeys.statements });
+      qc.invalidateQueries({ queryKey: queryKeys.dashboard });
+      const refs = (res.records || []).map((r) => r.referenceId).join(", ");
+      toast.success(refs ? `Stock locked: ${refs}` : res.message);
+    },
+    onError: (err) => toast.error(extractApiError(err, "Failed to lock stock")),
+  });
+}
+
+export function useUpdateLockStatusMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: {
+        action: "CONFIRM_LOCK" | "RELEASE" | "CANCEL" | "CONVERT_TO_ORDER";
+        quantity?: number;
+        orderNumber?: string;
+        note?: string;
+      };
+    }) => lockInventoryApi.updateStatus(id, payload),
+    onSuccess: (res) => {
+      qc.invalidateQueries({ queryKey: queryKeys.lockInventory });
+      qc.invalidateQueries({ queryKey: queryKeys.inventory });
+      qc.invalidateQueries({ queryKey: queryKeys.orders });
+      toast.success(res.message);
+    },
+    onError: (err) => toast.error(extractApiError(err, "Failed to update lock status")),
+  });
+}
+
+export function useUpdateLockResalePriceMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, resalePrice }: { id: string; resalePrice: number }) =>
+      lockInventoryApi.updateResalePrice(id, resalePrice),
+    onSuccess: (res) => {
+      qc.invalidateQueries({ queryKey: queryKeys.lockInventory });
+      toast.success(res.message);
+    },
+    onError: (err) => toast.error(extractApiError(err, "Failed to update resell price")),
   });
 }

@@ -409,12 +409,12 @@ export default function TopNavbar() {
                   <span>Orders & Sales</span>
                 </Link>
                 <Link
-                  to="/inventory"
+                  to="/lock-inventory"
                   onClick={() => setDropdownOpen(false)}
                   className="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70"
                 >
                   <Boxes size={15} className="text-slate-400" />
-                  <span>Stock Inventory</span>
+                  <span>Lock Inventory</span>
                 </Link>
                 <Link
                   to="/wallet"

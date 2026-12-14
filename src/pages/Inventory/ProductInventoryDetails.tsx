@@ -25,6 +25,7 @@ import StatusBadge from "../../components/common/StatusBadge";
 import { StockAdjustmentModal } from "../../components/modals/InventoryModals";
 import {
   useInventoryQuery,
+  useLockInventoryQuery,
   useOrdersQuery,
 } from "../../hooks/queries/useDistributorQueries";
 import { useAppSelector } from "../../redux/store";
@@ -42,18 +43,49 @@ export default function ProductInventoryDetails() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useAppSelector((state) => state.auth);
-  const { data: inventory = [], isLoading } = useInventoryQuery();
+  const { data: lockData, isLoading: lockLoading } = useLockInventoryQuery({ limit: 100 });
+  const { data: inventory = [], isLoading: invLoading } = useInventoryQuery();
   const { data: orders = [] } = useOrdersQuery();
+  const isLoading = lockLoading && invLoading;
 
   const [channel, setChannel] = useState("distributor_portal");
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [showQrPanel, setShowQrPanel] = useState(true);
   const [adjustOpen, setAdjustOpen] = useState(false);
 
-  const product = useMemo(
-    () => inventory.find((item) => item.id === id) || null,
-    [inventory, id],
+  const lockRecord = useMemo(
+    () =>
+      (lockData?.records || []).find(
+        (rec) => rec._id === id || rec.product === id || rec.referenceId === id,
+      ) || null,
+    [lockData, id],
   );
+
+  const product = useMemo(() => {
+    if (lockRecord) {
+      return {
+        id: lockRecord.product,
+        sku: lockRecord.sku || lockRecord.referenceId,
+        name: lockRecord.productName,
+        category: lockRecord.businessName || "Locked Stock",
+        warehouse: lockRecord.referenceId,
+        batchNumber: lockRecord.referenceId,
+        inStock: lockRecord.lockedQuantity,
+        reserved: Math.max(0, lockRecord.lockedQuantity - lockRecord.remainingQuantity),
+        threshold: 5,
+        unitPrice: lockRecord.distributorResalePrice,
+        mrp: lockRecord.sellingPrice || lockRecord.costPrice || lockRecord.distributorResalePrice,
+        lastRestocked: lockRecord.lockDate,
+        status:
+          lockRecord.remainingQuantity <= 0
+            ? ("Out of Stock" as const)
+            : lockRecord.remainingQuantity <= 5
+              ? ("Low Stock" as const)
+              : ("In Stock" as const),
+      };
+    }
+    return inventory.find((item) => item.id === id) || null;
+  }, [lockRecord, inventory, id]);
 
   const linkMeta = useMemo(() => {
     if (!product) return null;
@@ -115,10 +147,10 @@ export default function ProductInventoryDetails() {
         </p>
         <button
           type="button"
-          onClick={() => navigate("/inventory")}
+          onClick={() => navigate("/lock-inventory")}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#004AC6] text-white text-xs font-bold cursor-pointer"
         >
-          <ArrowLeft size={14} /> Back to Warehouse Inventory
+          <ArrowLeft size={14} /> Back to Lock Inventory
         </button>
       </div>
     );
@@ -138,9 +170,9 @@ export default function ProductInventoryDetails() {
         <div className="flex items-start gap-3.5">
           <button
             type="button"
-            onClick={() => navigate("/inventory")}
+            onClick={() => navigate("/lock-inventory")}
             className="mt-0.5 p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
-            title="Back to Inventory"
+            title="Back to Lock Inventory"
           >
             <ArrowLeft size={16} />
           </button>

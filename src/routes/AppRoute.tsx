@@ -9,25 +9,25 @@ import ManageDashboard from "../pages/Dashboard/ManageDashboard";
 import NetworkTree from "../pages/Network/NetworkTree";
 import Referrals from "../pages/Network/Referrals";
 import ManageOrders from "../pages/Orders/ManageOrders";
-import ManageInventory from "../pages/Inventory/ManageInventory";
+import LockInventoryPage from "../pages/Inventory/LockInventoryPage";
 import ProductInventoryDetails from "../pages/Inventory/ProductInventoryDetails";
 import BrowseProducts from "../pages/Inventory/BrowseProduct";
 import WalletEarnings from "../pages/Finance/WalletEarnings";
 import Transactions from "../pages/Finance/Transactions";
 import Statements from "../pages/Finance/Statements";
-import MlmPerformance from "../pages/Growth/MlmPerformance";
-import RanksRewards from "../pages/Growth/RanksRewards";
-import Reports from "../pages/Growth/Reports";
 import Settings from "../pages/System/Settings";
 import RecycleBin from "../pages/System/RecycleBin";
 import Profile from "../pages/Profile/Profile";
 import KycVerification from "../pages/Kyc/KycVerification";
 import SupportTicketPage from "../pages/Support/SupportTicketPage";
+import TopScroll from "../components/shared/TopScroll";
 
 export default function AppRoute() {
   return (
-    <Routes>
-      {/* Public Routes */}
+    <>
+      <TopScroll />
+      <Routes>
+        {/* Public Routes */}
       <Route path="/login" element={<Login />} />
       <Route path="/join" element={<JoinDistributor />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -44,7 +44,15 @@ export default function AppRoute() {
 
           {/* Commerce */}
           <Route path="/orders" element={<ManageOrders />} />
-          <Route path="/inventory" element={<ManageInventory />} />
+          <Route
+            path="/inventory"
+            element={<Navigate to="/lock-inventory" replace />}
+          />
+          <Route path="/lock-inventory" element={<LockInventoryPage />} />
+          <Route
+            path="/lock-inventory/:id"
+            element={<ProductInventoryDetails />}
+          />
           <Route path="/inventory/:id" element={<ProductInventoryDetails />} />
           <Route path="/products" element={<BrowseProducts />} />
 
@@ -52,11 +60,6 @@ export default function AppRoute() {
           <Route path="/wallet" element={<WalletEarnings />} />
           <Route path="/transactions" element={<Transactions />} />
           <Route path="/statements" element={<Statements />} />
-
-          {/* Growth & Performance */}
-          <Route path="/mlm-performance" element={<MlmPerformance />} />
-          <Route path="/ranks-rewards" element={<RanksRewards />} />
-          <Route path="/reports" element={<Reports />} />
 
           {/* System Management & Profile */}
           <Route path="/kyc" element={<KycVerification />} />
@@ -69,6 +72,7 @@ export default function AppRoute() {
 
       {/* Fallback */}
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
-    </Routes>
+      </Routes>
+    </>
   );
 }

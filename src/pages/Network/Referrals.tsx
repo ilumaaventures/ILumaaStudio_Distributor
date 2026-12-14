@@ -21,6 +21,7 @@ import StatusBadge from "../../components/common/StatusBadge";
 import { ReferralInviteModal } from "../../components/modals/OperationsModals";
 import {
   useConvertReferralMutation,
+  useRecommendationsTrackingQuery,
   useReferralDashboardQuery,
 } from "../../hooks/queries/useDistributorQueries";
 import { useAppSelector } from "../../redux/store";
@@ -36,6 +37,7 @@ export default function Referrals() {
     refetch,
     isFetching,
   } = useReferralDashboardQuery();
+  const { data: recTracking } = useRecommendationsTrackingQuery();
   const convertReferral = useConvertReferralMutation();
 
   const referrals = useMemo(
@@ -402,6 +404,137 @@ export default function Referrals() {
                 </div>
               </div>
             ))}
+          </div>
+        )}
+      </div>
+
+      {/* Product Recommendations & Geometric Pool Commission Tracking */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-2xs space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Share2 size={16} className="text-emerald-600" />
+              Product Recommendation Tracking &amp; Pool Commissions
+            </h2>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              Track every product you recommended, customer clicks, converted orders, and Pool commissions (r={recTracking?.poolConfig?.decayRatio ?? 0.8}, L1–L{recTracking?.poolConfig?.allowedLevels ?? 1})
+            </p>
+          </div>
+          <Link
+            to="/products"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold hover:bg-emerald-100"
+          >
+            Recommend Products <ExternalLink size={12} />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 p-3 bg-slate-50/70 dark:bg-slate-800/40">
+            <p className="text-[10px] font-bold uppercase text-slate-400">Recommended SKUs</p>
+            <p className="text-lg font-black text-slate-900 dark:text-white mt-0.5">
+              {recTracking?.summary?.totalRecommendedProducts ?? 0}
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 p-3 bg-slate-50/70 dark:bg-slate-800/40">
+            <p className="text-[10px] font-bold uppercase text-slate-400">Customer Clicks</p>
+            <p className="text-lg font-black text-blue-600 mt-0.5">
+              {recTracking?.summary?.totalClicks ?? 0}
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 p-3 bg-slate-50/70 dark:bg-slate-800/40">
+            <p className="text-[10px] font-bold uppercase text-slate-400">Orders Generated</p>
+            <p className="text-lg font-black text-indigo-600 mt-0.5">
+              {recTracking?.summary?.totalOrders ?? 0}
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 p-3 bg-slate-50/70 dark:bg-slate-800/40">
+            <p className="text-[10px] font-bold uppercase text-slate-400">Pool Commission Earned</p>
+            <p className="text-lg font-black text-emerald-600 mt-0.5">
+              {formatCurrency(recTracking?.summary?.totalCommissionEarned ?? 0)}
+            </p>
+          </div>
+        </div>
+
+        {(recTracking?.recommendations || []).length === 0 ? (
+          <p className="text-xs text-slate-500 py-3">
+            No product recommendations tracked yet. Copy a product recommendation link from Browse Products to start tracking clicks and orders.
+          </p>
+        ) : (
+          <div className="overflow-x-auto border border-slate-200/80 dark:border-slate-800 rounded-xl">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 dark:bg-slate-950/50 text-[10px] uppercase text-slate-500 font-bold border-b border-slate-200/80 dark:border-slate-800">
+                <tr>
+                  <th className="px-3.5 py-2.5">Product</th>
+                  <th className="px-3.5 py-2.5 text-right">Price</th>
+                  <th className="px-3.5 py-2.5 text-right">Pool %</th>
+                  <th className="px-3.5 py-2.5 text-right">Clicks</th>
+                  <th className="px-3.5 py-2.5 text-right">Orders</th>
+                  <th className="px-3.5 py-2.5 text-right">Order Value</th>
+                  <th className="px-3.5 py-2.5 text-right">My Commission</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {recTracking?.recommendations.map((rec) => (
+                  <tr key={rec._id}>
+                    <td className="px-3.5 py-2.5 font-semibold text-slate-900 dark:text-white">
+                      {rec.productName}
+                    </td>
+                    <td className="px-3.5 py-2.5 text-right">{formatCurrency(rec.sellingPrice)}</td>
+                    <td className="px-3.5 py-2.5 text-right font-semibold">{rec.commissionPct}%</td>
+                    <td className="px-3.5 py-2.5 text-right font-bold text-blue-600">{rec.clicks}</td>
+                    <td className="px-3.5 py-2.5 text-right font-bold text-indigo-600">{rec.ordersCount}</td>
+                    <td className="px-3.5 py-2.5 text-right">{formatCurrency(rec.totalOrderValue)}</td>
+                    <td className="px-3.5 py-2.5 text-right font-extrabold text-emerald-600">
+                      {formatCurrency(rec.totalCommissionEarned)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {(recTracking?.commissionRecords || []).length > 0 && (
+          <div className="space-y-2 pt-2">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              Recent Recommendation Pool Commission Ledger
+            </h3>
+            <div className="overflow-x-auto border border-slate-200/80 dark:border-slate-800 rounded-xl">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 dark:bg-slate-950/50 text-[10px] uppercase text-slate-500 font-bold border-b border-slate-200/80 dark:border-slate-800">
+                  <tr>
+                    <th className="px-3.5 py-2">Txn / Order</th>
+                    <th className="px-3.5 py-2">Product</th>
+                    <th className="px-3.5 py-2">My Level</th>
+                    <th className="px-3.5 py-2 text-right">Pool (P)</th>
+                    <th className="px-3.5 py-2 text-right">Eff. %</th>
+                    <th className="px-3.5 py-2 text-right">Earned (Ci)</th>
+                    <th className="px-3.5 py-2">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {recTracking?.commissionRecords.map((entry) => (
+                    <tr key={entry._id}>
+                      <td className="px-3.5 py-2 font-mono text-[11px]">{entry.transactionId}</td>
+                      <td className="px-3.5 py-2 font-medium">{entry.productName || "Product"}</td>
+                      <td className="px-3.5 py-2">
+                        <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold">
+                          {entry.levelLabel || "L1"}
+                        </span>
+                      </td>
+                      <td className="px-3.5 py-2 text-right">{formatCurrency(entry.poolAmount || 0)}</td>
+                      <td className="px-3.5 py-2 text-right">{entry.percentage}%</td>
+                      <td className="px-3.5 py-2 text-right font-bold text-emerald-600">
+                        {formatCurrency(entry.commissionAmount)}
+                      </td>
+                      <td className="px-3.5 py-2">
+                        <StatusBadge status={entry.status.toLowerCase()} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </div>

@@ -11,6 +11,8 @@ export interface LockedStockItem {
   unitPrice: number;
   compareAtPrice?: number;
   availableStock: number;
+  minQty?: number;
+  maxQty?: number;
   lockedQty: number;
   lockedAt: string;
 }
@@ -39,9 +41,11 @@ export const useLockStockStore = create<LockStockState>()(
       toggleDrawer: () => set((s) => ({ drawerOpen: !s.drawerOpen })),
 
       lockStockItem: (item, qty = 1) => {
-        const safeAdd = Math.max(1, Math.floor(qty));
+        const minAllowed = Math.max(1, item.minQty || 1);
+        const safeAdd = Math.max(minAllowed, Math.floor(qty));
         const existing = get().items.find((i) => i.productId === item.productId);
-        const maxAllowed = item.availableStock > 0 ? item.availableStock : safeAdd;
+        const stockCap = item.availableStock > 0 ? item.availableStock : safeAdd;
+        const maxAllowed = item.maxQty && item.maxQty > 0 ? Math.min(stockCap, item.maxQty) : stockCap;
 
         if (existing) {
           const desired = existing.lockedQty + safeAdd;
@@ -86,7 +90,8 @@ export const useLockStockStore = create<LockStockState>()(
         set({
           items: get().items.map((i) => {
             if (i.productId !== productId) return i;
-            const maxAllowed = i.availableStock > 0 ? i.availableStock : cleanQty;
+            const stockCap = i.availableStock > 0 ? i.availableStock : cleanQty;
+            const maxAllowed = i.maxQty && i.maxQty > 0 ? Math.min(stockCap, i.maxQty) : stockCap;
             return { ...i, lockedQty: Math.min(cleanQty, maxAllowed) };
           }),
         });
