@@ -55,16 +55,22 @@ export default function ManageDashboard() {
   } | null>(null);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
-  const { data: overview, isLoading, isError, refetch } = useDashboardOverview({
+  const {
+    data: overview,
+    isLoading,
+    isError,
+    refetch,
+  } = useDashboardOverview({
     period,
     from: customDateRange?.from || undefined,
     to: customDateRange?.to || undefined,
   });
 
-  const dateRange = customDateRange ?? overview?.dateRange ?? {
-    from: "",
-    to: "",
-  };
+  const dateRange = customDateRange ??
+    overview?.dateRange ?? {
+      from: "",
+      to: "",
+    };
 
   const distributorName =
     overview?.distributor?.name || user?.name || "Distributor";
@@ -98,10 +104,34 @@ export default function ManageDashboard() {
           incentives: 0,
         },
         chartSeries: [
-          { label: "Wk 1", customerSales: 0, referralSales: 0, stockResale: 0, distributorEarnings: 0 },
-          { label: "Wk 2", customerSales: 0, referralSales: 0, stockResale: 0, distributorEarnings: 0 },
-          { label: "Wk 3", customerSales: 0, referralSales: 0, stockResale: 0, distributorEarnings: 0 },
-          { label: "Wk 4", customerSales: 0, referralSales: 0, stockResale: 0, distributorEarnings: 0 },
+          {
+            label: "Wk 1",
+            customerSales: 0,
+            referralSales: 0,
+            stockResale: 0,
+            distributorEarnings: 0,
+          },
+          {
+            label: "Wk 2",
+            customerSales: 0,
+            referralSales: 0,
+            stockResale: 0,
+            distributorEarnings: 0,
+          },
+          {
+            label: "Wk 3",
+            customerSales: 0,
+            referralSales: 0,
+            stockResale: 0,
+            distributorEarnings: 0,
+          },
+          {
+            label: "Wk 4",
+            customerSales: 0,
+            referralSales: 0,
+            stockResale: 0,
+            distributorEarnings: 0,
+          },
         ],
       };
     }
@@ -111,7 +141,15 @@ export default function ManageDashboard() {
       chartSeries:
         overview.chartSeries.length > 0
           ? overview.chartSeries
-          : [{ label: "Current", customerSales: 0, referralSales: 0, stockResale: 0, distributorEarnings: 0 }],
+          : [
+              {
+                label: "Current",
+                customerSales: 0,
+                referralSales: 0,
+                stockResale: 0,
+                distributorEarnings: 0,
+              },
+            ],
     };
   }, [overview]);
 
@@ -157,7 +195,12 @@ export default function ManageDashboard() {
   }, [activeData]);
 
   const yTicks = useMemo(
-    () => [chartMax, Math.round(chartMax * 0.66), Math.round(chartMax * 0.33), 0],
+    () => [
+      chartMax,
+      Math.round(chartMax * 0.66),
+      Math.round(chartMax * 0.33),
+      0,
+    ],
     [chartMax],
   );
 
@@ -309,7 +352,10 @@ export default function ManageDashboard() {
                 aria-label="End date"
                 value={dateRange.to}
                 onChange={(e) =>
-                  setCustomDateRange({ from: dateRange.from, to: e.target.value })
+                  setCustomDateRange({
+                    from: dateRange.from,
+                    to: e.target.value,
+                  })
                 }
                 className="bg-transparent text-slate-700 dark:text-slate-200 font-semibold outline-none text-[11px]"
               />
@@ -361,13 +407,6 @@ export default function ManageDashboard() {
                 <p className="text-xl font-black tracking-tight text-slate-900 dark:text-white">
                   {card.value}
                 </p>
-                <p className="text-[11px] text-slate-500 font-medium mt-0.5">
-                  {card.subtitle}
-                </p>
-              </div>
-
-              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px] font-semibold text-[#004AC6] dark:text-blue-400">
-                {card.delta}
               </div>
             </div>
           );
@@ -485,7 +524,9 @@ export default function ManageDashboard() {
                       height={hCust}
                       rx={3}
                       fill="#004AC6"
-                      opacity={hoveredIdx === null || hoveredIdx === idx ? 0.92 : 0.45}
+                      opacity={
+                        hoveredIdx === null || hoveredIdx === idx ? 0.92 : 0.45
+                      }
                     />
                     <rect
                       x={centerX - barW * 0.5}
@@ -494,7 +535,9 @@ export default function ManageDashboard() {
                       height={hRef}
                       rx={3}
                       fill="#38BDF8"
-                      opacity={hoveredIdx === null || hoveredIdx === idx ? 0.95 : 0.45}
+                      opacity={
+                        hoveredIdx === null || hoveredIdx === idx ? 0.95 : 0.45
+                      }
                     />
                     <rect
                       x={centerX + barW * 0.65}
@@ -503,7 +546,9 @@ export default function ManageDashboard() {
                       height={hResale}
                       rx={3}
                       fill="#CBD5E1"
-                      opacity={hoveredIdx === null || hoveredIdx === idx ? 0.95 : 0.45}
+                      opacity={
+                        hoveredIdx === null || hoveredIdx === idx ? 0.95 : 0.45
+                      }
                     />
                     <text
                       x={centerX}
@@ -529,7 +574,8 @@ export default function ManageDashboard() {
               {activeData.chartSeries.map((pt, idx) => {
                 const len = activeData.chartSeries.length;
                 const cx = padLeft + ((idx + 0.5) / len) * plotW;
-                const cy = padTop + plotH - (pt.distributorEarnings / chartMax) * plotH;
+                const cy =
+                  padTop + plotH - (pt.distributorEarnings / chartMax) * plotH;
                 return (
                   <circle
                     key={`dot-${pt.label}`}
@@ -553,13 +599,17 @@ export default function ManageDashboard() {
                 <span>
                   Customer Sales:{" "}
                   <strong>
-                    {formatINR(activeData.chartSeries[hoveredIdx].customerSales)}
+                    {formatINR(
+                      activeData.chartSeries[hoveredIdx].customerSales,
+                    )}
                   </strong>
                 </span>
                 <span>
                   Referral Sales:{" "}
                   <strong>
-                    {formatINR(activeData.chartSeries[hoveredIdx].referralSales)}
+                    {formatINR(
+                      activeData.chartSeries[hoveredIdx].referralSales,
+                    )}
                   </strong>
                 </span>
                 <span>
@@ -704,50 +754,54 @@ export default function ManageDashboard() {
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {(overview?.recentOrders || []).length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-xs text-slate-400">
-                    No customer orders recorded yet. Share product links or lock stock to start selling.
+                  <td
+                    colSpan={7}
+                    className="py-8 text-center text-xs text-slate-400"
+                  >
+                    No customer orders recorded yet. Share product links or lock
+                    stock to start selling.
                   </td>
                 </tr>
               ) : (
                 (overview?.recentOrders || []).map((ord) => (
-                <tr
-                  key={ord.id}
-                  className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors"
-                >
-                  <td className="py-3 px-4 font-mono font-bold text-[#004AC6] whitespace-nowrap">
-                    {ord.id}
-                  </td>
-                  <td className="py-3 px-3 font-semibold text-slate-800 dark:text-slate-200 max-w-[240px] truncate">
-                    {ord.product}
-                  </td>
-                  <td className="py-3 px-3 text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                    {ord.customer}
-                  </td>
-                  <td className="py-3 px-3 text-slate-500 whitespace-nowrap">
-                    {ord.date}
-                  </td>
-                  <td className="py-3 px-3 whitespace-nowrap">
-                    <span
-                      className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-[11px] font-bold border ${
-                        ord.channel === "Referral Order"
-                          ? "bg-blue-50 text-[#004AC6] border-blue-200"
-                          : "bg-indigo-50 text-indigo-700 border-indigo-200"
-                      }`}
-                    >
-                      {ord.channel}
-                    </span>
-                  </td>
-                  <td className="py-3 px-3 font-extrabold text-slate-900 dark:text-white whitespace-nowrap">
-                    {formatINR(ord.amount)}
-                  </td>
-                  <td className="py-3 px-4 text-right whitespace-nowrap">
-                    <span
-                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${ORDER_STATUS_STYLES[ord.status]}`}
-                    >
-                      {ord.status}
-                    </span>
-                  </td>
-                </tr>
+                  <tr
+                    key={ord.id}
+                    className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors"
+                  >
+                    <td className="py-3 px-4 font-mono font-bold text-[#004AC6] whitespace-nowrap">
+                      {ord.id}
+                    </td>
+                    <td className="py-3 px-3 font-semibold text-slate-800 dark:text-slate-200 max-w-[240px] truncate">
+                      {ord.product}
+                    </td>
+                    <td className="py-3 px-3 text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                      {ord.customer}
+                    </td>
+                    <td className="py-3 px-3 text-slate-500 whitespace-nowrap">
+                      {ord.date}
+                    </td>
+                    <td className="py-3 px-3 whitespace-nowrap">
+                      <span
+                        className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-[11px] font-bold border ${
+                          ord.channel === "Referral Order"
+                            ? "bg-blue-50 text-[#004AC6] border-blue-200"
+                            : "bg-indigo-50 text-indigo-700 border-indigo-200"
+                        }`}
+                      >
+                        {ord.channel}
+                      </span>
+                    </td>
+                    <td className="py-3 px-3 font-extrabold text-slate-900 dark:text-white whitespace-nowrap">
+                      {formatINR(ord.amount)}
+                    </td>
+                    <td className="py-3 px-4 text-right whitespace-nowrap">
+                      <span
+                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${ORDER_STATUS_STYLES[ord.status]}`}
+                      >
+                        {ord.status}
+                      </span>
+                    </td>
+                  </tr>
                 ))
               )}
             </tbody>
@@ -784,11 +838,15 @@ export default function ManageDashboard() {
               },
               {
                 label: "Total Link Clicks",
-                val: (overview?.recommendations.totalClicks ?? 0).toLocaleString("en-IN"),
+                val: (
+                  overview?.recommendations.totalClicks ?? 0
+                ).toLocaleString("en-IN"),
               },
               {
                 label: "Orders Generated",
-                val: (overview?.recommendations.ordersGenerated ?? 0).toLocaleString("en-IN"),
+                val: (
+                  overview?.recommendations.ordersGenerated ?? 0
+                ).toLocaleString("en-IN"),
               },
               {
                 label: "Conversion Rate",
@@ -816,43 +874,43 @@ export default function ManageDashboard() {
               </div>
             ) : (
               (overview?.recommendations.items || []).map((item) => (
-              <div
-                key={item.id}
-                className="py-3 first:pt-1 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <img
-                    src={item.image}
-                    alt={item.name}
-                    className="w-11 h-11 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0"
-                  />
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                      {item.name}
-                    </p>
-                    <p className="text-[11px] text-slate-500">
-                      Marketplace Price:{" "}
-                      <strong className="text-slate-700 dark:text-slate-300">
-                        {formatINR(item.price)}
-                      </strong>
-                    </p>
+                <div
+                  key={item.id}
+                  className="py-3 first:pt-1 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <img
+                      src={item.image}
+                      alt={item.name}
+                      className="w-11 h-11 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                        {item.name}
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        Marketplace Price:{" "}
+                        <strong className="text-slate-700 dark:text-slate-300">
+                          {formatINR(item.price)}
+                        </strong>
+                      </p>
+                    </div>
                   </div>
-                </div>
 
-                <div className="flex items-center justify-between sm:justify-end gap-4 text-xs shrink-0">
-                  <div className="text-right">
-                    <span className="block font-bold text-slate-900 dark:text-white">
-                      {item.clicks.toLocaleString("en-IN")} clicks
-                    </span>
-                    <span className="text-[11px] text-slate-500">
-                      {item.orders} orders
+                  <div className="flex items-center justify-between sm:justify-end gap-4 text-xs shrink-0">
+                    <div className="text-right">
+                      <span className="block font-bold text-slate-900 dark:text-white">
+                        {item.clicks.toLocaleString("en-IN")} clicks
+                      </span>
+                      <span className="text-[11px] text-slate-500">
+                        {item.orders} orders
+                      </span>
+                    </div>
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      {item.performance}
                     </span>
                   </div>
-                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    {item.performance}
-                  </span>
                 </div>
-              </div>
               ))
             )}
           </div>
@@ -879,10 +937,26 @@ export default function ManageDashboard() {
 
           <div className="grid grid-cols-2 gap-3">
             {[
-              { label: "Total Products", val: `${overview?.inventory.totalProducts ?? 0} SKUs` },
-              { label: "Available Stock", val: (overview?.inventory.availableStock ?? 0).toLocaleString("en-IN") },
-              { label: "Reserved Stock", val: (overview?.inventory.reservedStock ?? 0).toLocaleString("en-IN") },
-              { label: "Low Stock Items", val: `${overview?.inventory.lowStockCount ?? 0} SKUs` },
+              {
+                label: "Total Products",
+                val: `${overview?.inventory.totalProducts ?? 0} SKUs`,
+              },
+              {
+                label: "Available Stock",
+                val: (overview?.inventory.availableStock ?? 0).toLocaleString(
+                  "en-IN",
+                ),
+              },
+              {
+                label: "Reserved Stock",
+                val: (overview?.inventory.reservedStock ?? 0).toLocaleString(
+                  "en-IN",
+                ),
+              },
+              {
+                label: "Low Stock Items",
+                val: `${overview?.inventory.lowStockCount ?? 0} SKUs`,
+              },
             ].map((stat) => (
               <div
                 key={stat.label}
@@ -911,40 +985,43 @@ export default function ManageDashboard() {
                 </div>
               ) : (
                 (overview?.inventory.lowStockProducts || []).map((item) => (
-                <div
-                  key={item.id}
-                  className="py-2.5 first:pt-1 last:pb-0 flex items-center justify-between gap-3"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    {item.image ? (
-                      <img
-                        src={item.image}
-                        alt={item.name}
-                        className="w-9 h-9 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shrink-0"
-                      />
-                    ) : (
-                      <Package size={16} className="text-slate-400 shrink-0" />
-                    )}
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
-                        {item.name}
-                      </p>
-                      <p className="text-[11px] text-slate-500">
-                        Available: <strong>{item.qty} units</strong>
-                      </p>
-                    </div>
-                  </div>
-
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${
-                      item.status === "Critical"
-                        ? "bg-rose-50 text-rose-700 border-rose-200"
-                        : "bg-amber-50 text-amber-700 border-amber-200"
-                    }`}
+                  <div
+                    key={item.id}
+                    className="py-2.5 first:pt-1 last:pb-0 flex items-center justify-between gap-3"
                   >
-                    {item.status}
-                  </span>
-                </div>
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      {item.image ? (
+                        <img
+                          src={item.image}
+                          alt={item.name}
+                          className="w-9 h-9 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                        />
+                      ) : (
+                        <Package
+                          size={16}
+                          className="text-slate-400 shrink-0"
+                        />
+                      )}
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
+                          {item.name}
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          Available: <strong>{item.qty} units</strong>
+                        </p>
+                      </div>
+                    </div>
+
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${
+                        item.status === "Critical"
+                          ? "bg-rose-50 text-rose-700 border-rose-200"
+                          : "bg-amber-50 text-amber-700 border-amber-200"
+                      }`}
+                    >
+                      {item.status}
+                    </span>
+                  </div>
                 ))
               )}
             </div>
@@ -973,10 +1050,26 @@ export default function ManageDashboard() {
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {[
-            { label: "Total Network Members", val: String(overview?.network.totalMembers ?? 0), icon: Users },
-            { label: "Direct Referrals", val: String(overview?.network.directReferrals ?? 0), icon: UserPlus },
-            { label: "Active Distributors", val: String(overview?.network.activeDistributors ?? 0), icon: CheckCircle2 },
-            { label: "Network Growth", val: overview?.network.growthPct ?? "0%", icon: TrendingUp },
+            {
+              label: "Total Network Members",
+              val: String(overview?.network.totalMembers ?? 0),
+              icon: Users,
+            },
+            {
+              label: "Direct Referrals",
+              val: String(overview?.network.directReferrals ?? 0),
+              icon: UserPlus,
+            },
+            {
+              label: "Active Distributors",
+              val: String(overview?.network.activeDistributors ?? 0),
+              icon: CheckCircle2,
+            },
+            {
+              label: "Network Growth",
+              val: overview?.network.growthPct ?? "0%",
+              icon: TrendingUp,
+            },
           ].map((stat) => {
             const Icon = stat.icon;
             return (
@@ -1006,25 +1099,27 @@ export default function ManageDashboard() {
             </h3>
             <div className="space-y-3">
               {(overview?.network.levels || []).length === 0 ? (
-                <p className="text-xs text-slate-400 py-3">No downline levels yet.</p>
+                <p className="text-xs text-slate-400 py-3">
+                  No downline levels yet.
+                </p>
               ) : (
                 (overview?.network.levels || []).map((lvl) => (
-                <div key={lvl.level} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-700 dark:text-slate-300">
-                      {lvl.level}
-                    </span>
-                    <span className="font-bold text-slate-900 dark:text-white">
-                      {lvl.members} members ({lvl.active} active)
-                    </span>
+                  <div key={lvl.level} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-semibold text-slate-700 dark:text-slate-300">
+                        {lvl.level}
+                      </span>
+                      <span className="font-bold text-slate-900 dark:text-white">
+                        {lvl.members} members ({lvl.active} active)
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[#004AC6]"
+                        style={{ width: `${lvl.pct}%` }}
+                      />
+                    </div>
                   </div>
-                  <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-[#004AC6]"
-                      style={{ width: `${lvl.pct}%` }}
-                    />
-                  </div>
-                </div>
                 ))
               )}
             </div>
@@ -1042,37 +1137,37 @@ export default function ManageDashboard() {
                 </p>
               ) : (
                 (overview?.network.recentJoiners || []).map((joiner) => (
-                <div
-                  key={joiner.name}
-                  className="py-2.5 flex items-center justify-between gap-3 text-xs"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-full bg-blue-50 text-[#004AC6] font-extrabold text-[11px] flex items-center justify-center shrink-0">
-                      {joiner.name
-                        .split(" ")
-                        .map((w) => w[0])
-                        .join("")
-                        .slice(0, 2)}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="font-bold text-slate-900 dark:text-white truncate">
-                        {joiner.name}
-                      </p>
-                      <p className="text-[11px] text-slate-500">
-                        {joiner.level} • {joiner.city} • {joiner.joined}
-                      </p>
-                    </div>
-                  </div>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${
-                      joiner.status === "Active"
-                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                        : "bg-amber-50 text-amber-700 border-amber-200"
-                    }`}
+                  <div
+                    key={joiner.name}
+                    className="py-2.5 flex items-center justify-between gap-3 text-xs"
                   >
-                    {joiner.status}
-                  </span>
-                </div>
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-8 h-8 rounded-full bg-blue-50 text-[#004AC6] font-extrabold text-[11px] flex items-center justify-center shrink-0">
+                        {joiner.name
+                          .split(" ")
+                          .map((w) => w[0])
+                          .join("")
+                          .slice(0, 2)}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-bold text-slate-900 dark:text-white truncate">
+                          {joiner.name}
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          {joiner.level} • {joiner.city} • {joiner.joined}
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${
+                        joiner.status === "Active"
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          : "bg-amber-50 text-amber-700 border-amber-200"
+                      }`}
+                    >
+                      {joiner.status}
+                    </span>
+                  </div>
                 ))
               )}
             </div>
@@ -1114,60 +1209,63 @@ export default function ManageDashboard() {
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {(overview?.recentTransactions || []).length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-xs text-slate-400">
+                  <td
+                    colSpan={6}
+                    className="py-8 text-center text-xs text-slate-400"
+                  >
                     No wallet or payment transactions recorded yet.
                   </td>
                 </tr>
               ) : (
                 (overview?.recentTransactions || []).map((txn) => (
-                <tr
-                  key={txn.id}
-                  className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors"
-                >
-                  <td className="py-3 px-4 font-mono font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                    {txn.id}
-                  </td>
-                  <td className="py-3 px-3 font-medium text-slate-800 dark:text-slate-200 max-w-[280px] truncate">
-                    {txn.description}
-                  </td>
-                  <td className="py-3 px-3 whitespace-nowrap">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-semibold">
-                      {txn.type}
-                    </span>
-                  </td>
-                  <td className="py-3 px-3 text-slate-500 whitespace-nowrap">
-                    {txn.date}
-                  </td>
-                  <td className="py-3 px-3 whitespace-nowrap">
-                    <span
-                      className={`inline-flex items-center gap-1 font-extrabold ${
-                        txn.direction === "credit"
-                          ? "text-emerald-600"
-                          : "text-rose-600"
-                      }`}
-                    >
-                      {txn.direction === "credit" ? (
-                        <ArrowUpRight size={13} />
-                      ) : (
-                        <ArrowDownRight size={13} />
-                      )}
-                      {txn.direction === "credit" ? "+" : "-"}
-                      {formatINR(txn.amount)}
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 text-right whitespace-nowrap">
-                    <span
-                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
-                        txn.status === "Credited" || txn.status === "Settled"
-                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                          : "bg-amber-50 text-amber-700 border-amber-200"
-                      }`}
-                    >
-                      {txn.status === "Processing" && <Clock size={10} />}
-                      {txn.status}
-                    </span>
-                  </td>
-                </tr>
+                  <tr
+                    key={txn.id}
+                    className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors"
+                  >
+                    <td className="py-3 px-4 font-mono font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                      {txn.id}
+                    </td>
+                    <td className="py-3 px-3 font-medium text-slate-800 dark:text-slate-200 max-w-[280px] truncate">
+                      {txn.description}
+                    </td>
+                    <td className="py-3 px-3 whitespace-nowrap">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-semibold">
+                        {txn.type}
+                      </span>
+                    </td>
+                    <td className="py-3 px-3 text-slate-500 whitespace-nowrap">
+                      {txn.date}
+                    </td>
+                    <td className="py-3 px-3 whitespace-nowrap">
+                      <span
+                        className={`inline-flex items-center gap-1 font-extrabold ${
+                          txn.direction === "credit"
+                            ? "text-emerald-600"
+                            : "text-rose-600"
+                        }`}
+                      >
+                        {txn.direction === "credit" ? (
+                          <ArrowUpRight size={13} />
+                        ) : (
+                          <ArrowDownRight size={13} />
+                        )}
+                        {txn.direction === "credit" ? "+" : "-"}
+                        {formatINR(txn.amount)}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 text-right whitespace-nowrap">
+                      <span
+                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                          txn.status === "Credited" || txn.status === "Settled"
+                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                            : "bg-amber-50 text-amber-700 border-amber-200"
+                        }`}
+                      >
+                        {txn.status === "Processing" && <Clock size={10} />}
+                        {txn.status}
+                      </span>
+                    </td>
+                  </tr>
                 ))
               )}
             </tbody>

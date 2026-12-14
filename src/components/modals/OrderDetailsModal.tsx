@@ -1,29 +1,18 @@
-import { Printer, Truck } from "lucide-react";
+import { Truck } from "lucide-react";
 import Modal from "../common/Modal";
 import StatusBadge from "../common/StatusBadge";
-import type { DistributorOrder, OrderStatus } from "../../types/distributor";
+import type { DistributorOrder } from "../../types/distributor";
 import { formatCurrency } from "../../utils/formatters";
-import { useUpdateOrderStatusMutation } from "../../hooks/queries/useDistributorQueries";
 
 interface OrderDetailsModalProps {
   order: DistributorOrder | null;
   onClose: () => void;
 }
 
-const ORDER_STATUSES: OrderStatus[] = [
-  "Pending",
-  "Processing",
-  "In Transit",
-  "Delivered",
-  "Cancelled",
-];
-
 export default function OrderDetailsModal({
   order,
   onClose,
 }: OrderDetailsModalProps) {
-  const updateStatus = useUpdateOrderStatusMutation();
-
   if (!order) return null;
 
   return (

@@ -11,7 +11,6 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
-  ShoppingBag,
   Star,
   Store,
   Tag,
