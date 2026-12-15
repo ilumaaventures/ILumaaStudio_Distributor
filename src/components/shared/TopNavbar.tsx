@@ -173,7 +173,7 @@ export default function TopNavbar() {
               <React.Fragment key={url}>
                 <ChevronRight size={13} className="text-slate-300 shrink-0" />
                 {isLast ? (
-                  <span className="text-slate-900 dark:text-white font-bold truncate max-w-[180px]">
+                  <span className="text-slate-900 dark:text-white font-bold truncate max-w-45">
                     {label}
                   </span>
                 ) : (
@@ -210,7 +210,7 @@ export default function TopNavbar() {
             aria-label="Open Locked Stock Cart"
           >
             <ShoppingCart size={17} />
-            <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-[#004AC6] text-[10px] font-black text-white shadow-xs">
+            <span className="absolute -top-1 -right-1 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-[#004AC6] text-[10px] font-black text-white shadow-xs">
               {lockedTotalUnits > 99 ? "99+" : lockedTotalUnits}
             </span>
           </button>
@@ -219,7 +219,7 @@ export default function TopNavbar() {
         <button
           type="button"
           onClick={() => setSupportModalOpen(true)}
-          className="hidden lg:flex h-9 w-9 grid place-items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 hover:text-[#004AC6] transition cursor-pointer shadow-2xs"
+          className="hidden lg:flex h-9 w-9 justify-center place-items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 hover:text-[#004AC6] transition cursor-pointer shadow-2xs"
           title="Distributor Help & Support Desk"
         >
           <Headset size={17} />
@@ -239,7 +239,7 @@ export default function TopNavbar() {
           >
             <Bell size={17} />
             {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-rose-600 text-[10px] font-black text-white shadow-xs">
+              <span className="absolute -top-1 -right-1 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-rose-600 text-[10px] font-black text-white shadow-xs">
                 {unreadCount > 9 ? "9+" : unreadCount}
               </span>
             )}
@@ -370,7 +370,7 @@ export default function TopNavbar() {
               {userInitial}
             </div>
             <div className="hidden md:flex flex-col text-left">
-              <span className="text-xs font-bold text-slate-800 dark:text-slate-100 max-w-[125px] truncate leading-tight">
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-100 max-w-31.25 truncate leading-tight">
                 {user?.name || displayName}
               </span>
               <span className="text-[10px] text-[#004AC6] dark:text-blue-400 font-semibold leading-tight">

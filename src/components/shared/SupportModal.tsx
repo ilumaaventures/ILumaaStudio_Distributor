@@ -226,7 +226,7 @@ export default function SupportModal({ open, onClose }: SupportModalProps) {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 overflow-y-auto"
+      className="fixed inset-0 z-100 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 overflow-y-auto"
       onClick={handleCloseModal}
       role="dialog"
       aria-modal="true"
@@ -241,7 +241,7 @@ export default function SupportModal({ open, onClose }: SupportModalProps) {
             type="button"
             onClick={handleCloseModal}
             aria-label="Close support modal"
-            className="absolute right-4 top-4 p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
+            className="absolute right-4 top-4 p-2 rounded-xl bg-white/10 hover:bg-white/20 text-black transition cursor-pointer"
           >
             <X size={18} />
           </button>
@@ -530,7 +530,7 @@ export default function SupportModal({ open, onClose }: SupportModalProps) {
                         className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold"
                       >
                         <FileText size={13} className="text-[#004AC6]" />
-                        <span className="max-w-[160px] truncate">
+                        <span className="max-w-40 truncate">
                           {att.fileName}
                         </span>
                         <button
