@@ -13,7 +13,6 @@ import type {
   ProductRecommendationTracking,
   RankTier,
   RecommendationsTrackingResponse,
-  RecycleBinItem,
   ReferralDashboardData,
   ReferralRecord,
   Shipment,
@@ -693,33 +692,62 @@ export const growthApi = {
     ),
 };
 
+export type DistributorRecycleBinModule = "locks" | "referrals" | "tickets";
+
+export interface DistributorRecycleBinRecord {
+  _id: string;
+  type: DistributorRecycleBinModule;
+  name: string;
+  code: string;
+  subtitle: string;
+  statusLabel: string;
+  deletedAt: string;
+  canRestore: boolean;
+}
+
+export interface DistributorRecycleBinCounts {
+  locks: number;
+  referrals: number;
+  tickets: number;
+}
+
 export const systemApi = {
-  listRecycleBin: async (): Promise<RecycleBinItem[]> =>
-    readDistributorDb().recycleBin,
-
-  restoreItem: async (binId: string): Promise<void> => {
-    const db = readDistributorDb();
-    const item = db.recycleBin.find((b) => b.id === binId);
-    if (!item) return;
-
-    const meta = (item.payload || {}) as { orderId?: string; inventoryId?: string };
-    if (meta.orderId) {
-      const order = db.orders.find((o) => o.id === meta.orderId);
-      if (order) order.isDeleted = false;
-    }
-    if (meta.inventoryId) {
-      const inv = db.inventory.find((i) => i.id === meta.inventoryId);
-      if (inv) inv.isDeleted = false;
-    }
-
-    db.recycleBin = db.recycleBin.filter((b) => b.id !== binId);
-    writeDistributorDb(db);
+  getRecycleBinCounts: async (): Promise<DistributorRecycleBinCounts> => {
+    const res = await baseApi.get<DistributorRecycleBinCounts>(
+      "/distributors/recycle-bin/counts",
+    );
+    return res.data;
   },
 
-  deletePermanently: async (binId: string): Promise<void> => {
-    const db = readDistributorDb();
-    db.recycleBin = db.recycleBin.filter((b) => b.id !== binId);
-    writeDistributorDb(db);
+  listRecycleBin: async (params?: {
+    type?: DistributorRecycleBinModule;
+    search?: string;
+  }): Promise<DistributorRecycleBinRecord[]> => {
+    const res = await baseApi.get<{ items?: DistributorRecycleBinRecord[] }>(
+      "/distributors/recycle-bin",
+      { params },
+    );
+    return res.data?.items || [];
+  },
+
+  restoreItem: async (payload: {
+    type: DistributorRecycleBinModule;
+    id: string;
+  }): Promise<{ success: boolean; message: string }> => {
+    const res = await baseApi.post<{ success: boolean; message: string }>(
+      `/distributors/recycle-bin/${encodeURIComponent(payload.type)}/${encodeURIComponent(payload.id)}/restore`,
+    );
+    return res.data;
+  },
+
+  deletePermanently: async (payload: {
+    type: DistributorRecycleBinModule;
+    id: string;
+  }): Promise<{ success: boolean; message: string }> => {
+    const res = await baseApi.delete<{ success: boolean; message: string }>(
+      `/distributors/recycle-bin/${encodeURIComponent(payload.type)}/${encodeURIComponent(payload.id)}/clean`,
+    );
+    return res.data;
   },
 
   submitSupportTicket: async (

@@ -335,35 +335,50 @@ export function useRanksQuery() {
   });
 }
 
-export function useRecycleBinQuery() {
+export function useRecycleBinCountsQuery() {
   return useQuery({
-    queryKey: queryKeys.recycleBin,
-    queryFn: systemApi.listRecycleBin,
+    queryKey: [...queryKeys.recycleBin, "counts"],
+    queryFn: systemApi.getRecycleBinCounts,
+  });
+}
+
+export function useRecycleBinQuery(params: {
+  type: "locks" | "referrals" | "tickets";
+  search?: string;
+}) {
+  return useQuery({
+    queryKey: [...queryKeys.recycleBin, params.type, params.search || ""],
+    queryFn: () => systemApi.listRecycleBin(params),
   });
 }
 
 export function useRestoreRecycleItemMutation() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => systemApi.restoreItem(id),
-    onSuccess: () => {
+    mutationFn: (payload: { type: "locks" | "referrals" | "tickets"; id: string }) =>
+      systemApi.restoreItem(payload),
+    onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: queryKeys.recycleBin });
-      qc.invalidateQueries({ queryKey: queryKeys.orders });
-      qc.invalidateQueries({ queryKey: queryKeys.inventory });
+      qc.invalidateQueries({ queryKey: queryKeys.referrals });
+      qc.invalidateQueries({ queryKey: queryKeys.referralDashboard });
+      qc.invalidateQueries({ queryKey: queryKeys.mySupportTickets });
       qc.invalidateQueries({ queryKey: queryKeys.dashboard });
-      toast.success("Record restored successfully");
+      toast.success(res.message || "Record restored successfully");
     },
+    onError: (err) => toast.error(extractApiError(err, "Failed to restore record")),
   });
 }
 
 export function useDeleteRecycleItemMutation() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => systemApi.deletePermanently(id),
-    onSuccess: () => {
+    mutationFn: (payload: { type: "locks" | "referrals" | "tickets"; id: string }) =>
+      systemApi.deletePermanently(payload),
+    onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: queryKeys.recycleBin });
-      toast.success("Record permanently deleted");
+      toast.success(res.message || "Record permanently deleted");
     },
+    onError: (err) => toast.error(extractApiError(err, "Failed to delete record")),
   });
 }
 
