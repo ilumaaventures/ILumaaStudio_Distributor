@@ -88,7 +88,7 @@ export default function JoinDistributor() {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [distributorType, setDistributorType] = useState<
     "INDIVIDUAL" | "BUSINESS"
-  >("BUSINESS");
+  >("INDIVIDUAL");
   const [onboardingMode, setOnboardingMode] = useState<"referral" | "direct">(
     searchParams.get("ref") ? "referral" : "direct",
   );
