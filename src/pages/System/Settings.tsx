@@ -27,16 +27,6 @@ interface SettingModule {
 
 const SETTING_MODULES: SettingModule[] = [
   {
-    id: "warehouse",
-    title: "Warehouse & Operations",
-    description:
-      "Configure primary warehouse hub, GSTIN, same-day dispatch cutoff, low-stock thresholds, and portal theme.",
-    icon: Warehouse,
-    color:
-      "bg-blue-50 text-blue-600 border-blue-100 dark:bg-blue-950/40 dark:border-blue-900",
-  },
-
-  {
     id: "security",
     title: "Security & Authentication",
     description:
