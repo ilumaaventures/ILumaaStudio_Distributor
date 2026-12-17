@@ -7,7 +7,6 @@ import {
   ChevronRight,
   Headset,
   Shield,
-  Warehouse,
   type LucideIcon,
 } from "lucide-react";
 import { useAppSelector } from "../../redux/store";

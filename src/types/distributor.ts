@@ -353,6 +353,7 @@ export interface WalletSummary {
   pendingClearance: number;
   lifetimeEarnings: number;
   thisMonthEarnings: number;
+  totalWithdrawn?: number;
   directCommission: number;
   networkBonus: number;
   rankIncentive: number;
