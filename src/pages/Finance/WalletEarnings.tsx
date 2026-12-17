@@ -63,10 +63,11 @@ export default function WalletEarnings() {
           color="blue"
         />
         <StatCard
-          label="Lifetime Payouts & Credits"
+          label="Lifetime Earnings"
           value={formatCurrency(wallet?.lifetimeEarnings)}
           icon={ShieldCheck}
           color="purple"
+          subtext={`Total Disbursed: ${formatCurrency(wallet?.totalWithdrawn)}`}
         />
       </div>
 
@@ -175,7 +176,12 @@ export default function WalletEarnings() {
           </Link>
         </div>
         <div className="divide-y divide-slate-100 dark:divide-slate-800">
-          {recentTxns.map((txn) => (
+          {recentTxns.length === 0 ? (
+            <div className="px-5 py-10 text-center text-xs text-slate-400">
+              No wallet or payout activity recorded yet.
+            </div>
+          ) : (
+            recentTxns.map((txn) => (
             <div
               key={txn.id}
               className="px-5 py-3.5 flex items-center justify-between gap-3"
@@ -217,7 +223,8 @@ export default function WalletEarnings() {
                 <StatusBadge status={txn.status} showDot={false} />
               </div>
             </div>
-          ))}
+            ))
+          )}
         </div>
       </div>
 
