@@ -1,22 +1,17 @@
 import type { AppDispatch } from "./store";
-import {
-  loginStart,
-  loginSuccess,
-  loginFailure,
-  logout,
-} from "./authReducer";
+import { loginStart, loginSuccess, loginFailure, logout } from "./authReducer";
 import { loginService, getProfile, logoutService } from "../api/authApi";
 import { extractApiError } from "../api/baseApi";
 import type { LoginCredentials, UserProfile } from "../types/auth";
 
-const isValidActiveDistributor = (user: UserProfile | null | undefined): boolean => {
+const isAllowedDistributorLogin = (
+  user: UserProfile | null | undefined,
+): boolean => {
   if (!user) return false;
   const roleOk = String(user.role || "").toLowerCase() === "distributor";
-  const accountActive =
-    user.isActive !== false &&
-    (!user.accountStatus || String(user.accountStatus).toLowerCase() === "active") &&
-    (!user.status || String(user.status).toLowerCase() === "active");
-  return roleOk && accountActive;
+  const acct = String(user.accountStatus || user.status || "").toUpperCase();
+  const isBlocked = ["SUSPENDED", "TERMINATED", "BLOCKED"].includes(acct);
+  return roleOk && !isBlocked;
 };
 
 const extractPermissionNames = (arr: unknown[] | undefined): string[] => {
@@ -44,11 +39,11 @@ export const loadUser = () => async (dispatch: AppDispatch) => {
     const profileResponse = await getProfile();
     const user: UserProfile = profileResponse?.data || profileResponse || {};
 
-    if (!isValidActiveDistributor(user)) {
+    if (!isAllowedDistributorLogin(user)) {
       localStorage.removeItem("token");
       dispatch(
         loginFailure(
-          "Access restricted to active approved Distributor accounts only.",
+          "Access restricted to active Distributor accounts only.",
         ),
       );
       dispatch(logout());
@@ -78,52 +73,54 @@ export const loadUser = () => async (dispatch: AppDispatch) => {
   }
 };
 
-export const loginUser = (credentials: LoginCredentials) => async (dispatch: AppDispatch) => {
-  try {
-    dispatch(loginStart());
-    const response = await loginService(credentials);
-    const token = response.token;
-    const user = (response.user || response) as UserProfile;
+export const loginUser =
+  (credentials: LoginCredentials) => async (dispatch: AppDispatch) => {
+    try {
+      dispatch(loginStart());
+      const response = await loginService(credentials);
+      const token = response.token;
+      const user = (response.user || response) as UserProfile;
 
-    if (!isValidActiveDistributor(user)) {
-      localStorage.removeItem("token");
-      const denyMsg =
-        String(user.role || "").toLowerCase() !== "distributor"
-          ? "Access denied. Only active Distributor accounts can sign in here."
-          : "Your distributor account is inactive or awaiting SuperAdmin KYC approval.";
-      dispatch(loginFailure(denyMsg));
-      throw new Error(denyMsg);
+      if (!isAllowedDistributorLogin(user)) {
+        localStorage.removeItem("token");
+        const denyMsg =
+          String(user.role || "").toLowerCase() !== "distributor"
+            ? "Access denied. Only Distributor accounts can sign in here."
+            : "Your distributor account is suspended or blocked. Please contact SuperAdmin support.";
+        dispatch(loginFailure(denyMsg));
+
+        throw new Error(denyMsg);
+      }
+
+      localStorage.setItem("token", token);
+
+      const permissions = Array.from(
+        new Set([
+          ...extractPermissionNames(response.permissions),
+          ...extractPermissionNames(response.specialPermissions),
+          ...extractPermissionNames(user.permissions),
+        ]),
+      );
+
+      dispatch(
+        loginSuccess({
+          user,
+          token,
+          permissions,
+        }),
+      );
+
+      return response;
+    } catch (error: unknown) {
+      const errorMsg = extractApiError(error, "Invalid login credentials");
+      dispatch(loginFailure(errorMsg));
+      throw error;
     }
-
-    localStorage.setItem("token", token);
-
-    const permissions = Array.from(
-      new Set([
-        ...extractPermissionNames(response.permissions),
-        ...extractPermissionNames(response.specialPermissions),
-        ...extractPermissionNames(user.permissions),
-      ]),
-    );
-
-    dispatch(
-      loginSuccess({
-        user,
-        token,
-        permissions,
-      }),
-    );
-
-    return response;
-  } catch (error: unknown) {
-    const errorMsg = extractApiError(error, "Invalid login credentials");
-    dispatch(loginFailure(errorMsg));
-    throw error;
-  }
-};
+  };
 
 export const hydrateDistributorSession =
   (token: string, user: UserProfile) => (dispatch: AppDispatch) => {
-    if (!token || !isValidActiveDistributor(user)) return null;
+    if (!token || !isAllowedDistributorLogin(user)) return null;
     localStorage.setItem("token", token);
     dispatch(
       loginSuccess({

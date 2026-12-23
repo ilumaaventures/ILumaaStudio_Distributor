@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Check,
   ChevronLeft,
@@ -29,6 +30,10 @@ import { useLockStockStore } from "../../stores/useLockStockStore";
 import { getStudioBaseUrl } from "../../utils/studioLinks";
 import { useMlmSummaryQuery } from "../../hooks/queries/useDistributorQueries";
 import { networkApi } from "../../api/distributorApi";
+import {
+  getDistributorActivationMessage,
+  isDistributorHubActive,
+} from "../../utils/distributorActivation";
 
 function calculatePoolShareBreakdown(
   amount: number,
@@ -117,6 +122,7 @@ const resolveSellingPrice = (product: PublicProduct): number => {
 };
 
 export default function BrowseProduct() {
+  const navigate = useNavigate();
   const { user } = useAppSelector((state) => state.auth);
   const {
     items: lockedItems,
@@ -280,6 +286,11 @@ export default function BrowseProduct() {
   };
 
   const handleCopyLink = async (product: PublicProduct) => {
+    if (!isDistributorHubActive(user)) {
+      toast.error(getDistributorActivationMessage(user));
+      navigate("/kyc");
+      return;
+    }
     const url = buildCustomerShareUrl(product);
     try {
       await navigator.clipboard.writeText(url);
@@ -295,6 +306,11 @@ export default function BrowseProduct() {
   };
 
   const handleLockStock = (product: PublicProduct) => {
+    if (!isDistributorHubActive(user)) {
+      toast.error(getDistributorActivationMessage(user));
+      navigate("/kyc");
+      return;
+    }
     const stockResale = product.distributorSettings?.stockResale;
     if (!stockResale?.enabled) {
       toast.error("Stock purchase is not enabled for this product.");

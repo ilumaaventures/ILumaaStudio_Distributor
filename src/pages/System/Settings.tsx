@@ -10,7 +10,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useAppSelector } from "../../redux/store";
-import WarehouseOperationsSettings from "./settings/WarehouseOperationsSettings";
 import SecuritySettings from "./settings/SecuritySettings";
 import NotificationSettings from "./settings/NotificationSettings";
 import CommissionCalculatorSettings from "./settings/CommissionCalculatorSettings";
@@ -81,8 +80,6 @@ export default function Settings() {
 
   const renderActiveModule = () => {
     switch (activeTab) {
-      case "warehouse":
-        return <WarehouseOperationsSettings />;
       case "security":
         return <SecuritySettings />;
       case "notifications":

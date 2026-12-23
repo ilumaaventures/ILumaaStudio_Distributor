@@ -22,6 +22,8 @@ import {
   Truck,
   Network,
   ShoppingCart,
+  Sparkles,
+  ShieldCheck,
 } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -32,6 +34,7 @@ import { useLayoutStore } from "../../stores/useLayoutStore";
 import { useNotificationStore } from "../../stores/useNotificationStore";
 import { useWorkspaceStore } from "../../stores/useWorkspaceStore";
 import { useLockStockStore } from "../../stores/useLockStockStore";
+import { BASE_URL } from "../../api/baseApi";
 import TopbarSearch from "./TopbarSearch";
 
 const SEGMENT_LABELS: Record<string, string> = {
@@ -66,9 +69,11 @@ export default function TopNavbar() {
   const {
     notifications,
     isMuted,
+    fetchNotifications,
     markAsRead,
     markAllAsRead,
     removeNotification,
+    resetNotifications,
     toggleMute,
   } = useNotificationStore();
   const { settings } = useWorkspaceStore();
@@ -85,8 +90,24 @@ export default function TopNavbar() {
 
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
+
+  const avatarUrl = useMemo(() => {
+    const rawAvatar = user?.avatar;
+    if (!rawAvatar || typeof rawAvatar !== "string") return null;
+    const clean = rawAvatar.trim().replace(/\\/g, "/");
+    if (!clean) return null;
+    if (clean.startsWith("http") || clean.startsWith("data:")) return clean;
+    const base = BASE_URL
+      ? BASE_URL.endsWith("/")
+        ? BASE_URL.slice(0, -1)
+        : BASE_URL
+      : "";
+    const relative = clean.startsWith("/") ? clean : `/${clean}`;
+    return base ? `${base}${relative}` : relative;
+  }, [user?.avatar]);
 
   const unreadCount = useMemo(
     () => notifications.filter((n) => !n.read).length,
@@ -113,8 +134,18 @@ export default function TopNavbar() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  const authUserId = user?._id || user?.id;
+
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (token && authUserId) {
+      fetchNotifications(String(authUserId));
+    }
+  }, [authUserId, fetchNotifications]);
+
   const handleLogout = async () => {
     setDropdownOpen(false);
+    resetNotifications();
     await dispatch(logoutUser());
     toast.success("Logged out successfully");
     navigate("/login");
@@ -130,6 +161,10 @@ export default function TopNavbar() {
 
   const renderNotifIcon = (type: string) => {
     switch (type) {
+      case "onboarding":
+        return <Sparkles size={14} className="text-[#004AC6]" />;
+      case "kyc":
+        return <ShieldCheck size={14} className="text-amber-600" />;
       case "order":
         return <ShoppingBag size={14} className="text-[#004AC6]" />;
       case "inventory":
@@ -137,9 +172,14 @@ export default function TopNavbar() {
       case "shipment":
         return <Truck size={14} className="text-teal-600" />;
       case "wallet":
+      case "payment":
         return <Wallet size={14} className="text-emerald-600" />;
       case "network":
         return <Network size={14} className="text-purple-600" />;
+      case "support":
+        return <Headset size={14} className="text-indigo-600" />;
+      case "alert":
+        return <AlertTriangle size={14} className="text-rose-600" />;
       default:
         return <Bell size={14} className="text-slate-500" />;
     }
@@ -322,9 +362,17 @@ export default function TopNavbar() {
                         <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2">
                           {item.message}
                         </p>
-                        <p className="text-[10px] text-slate-400 mt-1">
-                          {item.createdAt}
-                        </p>
+                        <div className="flex items-center justify-between gap-2 mt-1.5">
+                          <p className="text-[10px] text-slate-400">
+                            {item.createdAt}
+                          </p>
+                          {item.actionLabel && item.link && (
+                            <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[#004AC6] dark:text-blue-400">
+                              {item.actionLabel}
+                              <ChevronRight size={11} />
+                            </span>
+                          )}
+                        </div>
                       </div>
                       <button
                         type="button"
@@ -366,9 +414,18 @@ export default function TopNavbar() {
             type="button"
             className="flex items-center gap-2 p-1 pr-2.5 rounded-xl border border-slate-200/70 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/70 transition cursor-pointer shadow-2xs"
           >
-            <div className="w-7 h-7 rounded-lg bg-[#004AC6] text-white font-bold text-xs flex items-center justify-center">
-              {userInitial}
-            </div>
+            {avatarUrl && failedAvatarUrl !== avatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt={user?.name || "User"}
+                className="w-7 h-7 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                onError={() => setFailedAvatarUrl(avatarUrl)}
+              />
+            ) : (
+              <div className="w-7 h-7 rounded-lg bg-[#004AC6] text-white font-bold text-xs flex items-center justify-center shrink-0">
+                {userInitial}
+              </div>
+            )}
             <div className="hidden md:flex flex-col text-left">
               <span className="text-xs font-bold text-slate-800 dark:text-slate-100 max-w-31.25 truncate leading-tight">
                 {user?.name || displayName}

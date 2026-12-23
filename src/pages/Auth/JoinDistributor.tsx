@@ -27,6 +27,7 @@ import {
   X,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import { getStudioBaseUrl } from "../../utils/studioLinks";
 
 import iconImg from "../../assets/images/icon.png";
 import { useTheme } from "../../context/ThemeContext";
@@ -94,6 +95,7 @@ export default function JoinDistributor() {
   );
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const studioUrl = getStudioBaseUrl();
 
   const [formData, setFormData] = useState({
     // Step 1: Account & Channel
@@ -337,7 +339,9 @@ export default function JoinDistributor() {
       return false;
     }
     if (!formData.agreedTerms) {
-      toast.error("Please accept the ILUMAA Distributor Agreement.");
+      toast.error(
+        "Please accept the Terms of Service, Privacy Policy, and ILUMAA Distributor Agreement.",
+      );
       return false;
     }
     return true;
@@ -481,7 +485,8 @@ export default function JoinDistributor() {
         zone: availability?.zone || undefined,
         targetTier: formData.targetTier,
         starterInvestment: tierSpec.investment,
-        agreedTerms: true,
+        acceptsTermsAndPrivacy: formData.agreedTerms,
+        agreedTerms: formData.agreedTerms,
         kyc: {
           panNumber: formData.panNumber.trim().toUpperCase(),
           panVerified: true,
@@ -1333,7 +1338,7 @@ export default function JoinDistributor() {
                       </div>
                     </div>
 
-                    <label className="flex items-start gap-2.5 text-xs cursor-pointer pt-1">
+                    <label className="flex items-start gap-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 p-3 text-xs cursor-pointer">
                       <input
                         type="checkbox"
                         checked={formData.agreedTerms}
@@ -1343,11 +1348,41 @@ export default function JoinDistributor() {
                             agreedTerms: e.target.checked,
                           }))
                         }
-                        className="mt-0.5 accent-[#135d4e]"
+                        className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-[#135d4e] cursor-pointer shrink-0"
                       />
-                      <span className="text-slate-600 dark:text-slate-300">
+                      <span className="text-slate-600 dark:text-slate-300 leading-relaxed">
                         I confirm all tax, bank, and territory details are
-                        accurate and accept the ILUMAA Distributor Agreement.
+                        accurate and accept the{" "}
+                        <a
+                          href={`${studioUrl}/terms`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          className="font-semibold text-[#135d4e] dark:text-emerald-400 underline-offset-2 hover:underline"
+                        >
+                          Terms of Service
+                        </a>
+                        ,{" "}
+                        <a
+                          href={`${studioUrl}/privacy`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          className="font-semibold text-[#135d4e] dark:text-emerald-400 underline-offset-2 hover:underline"
+                        >
+                          Privacy Policy
+                        </a>
+                        , and{" "}
+                        <a
+                          href={`${studioUrl}/distributor-agreement`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          className="font-semibold text-[#135d4e] dark:text-emerald-400 underline-offset-2 hover:underline"
+                        >
+                          ILUMAA Distributor Agreement
+                        </a>
+                        .
                       </span>
                     </label>
 

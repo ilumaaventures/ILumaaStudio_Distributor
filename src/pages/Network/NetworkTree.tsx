@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import toast from "react-hot-toast";
 import {
   ArrowDown,
   ArrowRight,
@@ -42,10 +43,17 @@ import {
   LEVEL_THEMES,
 } from "../../utils/networkEngine";
 import { formatCurrency } from "../../utils/formatters";
+import { useAppSelector } from "../../redux/store";
+import {
+  getDistributorActivationMessage,
+  isDistributorHubActive,
+} from "../../utils/distributorActivation";
 
 type ViewMode = "tree" | "levels" | "outline";
 
 export default function NetworkTree() {
+  const navigate = useNavigate();
+  const { user } = useAppSelector((state) => state.auth);
   const [searchParams] = useSearchParams();
   const focusId = searchParams.get("focus") || "";
 
@@ -159,6 +167,11 @@ export default function NetworkTree() {
   };
 
   const openAddUnderSponsor = (sponsorId: string) => {
+    if (!isDistributorHubActive(user)) {
+      toast.error(getDistributorActivationMessage(user));
+      navigate("/kyc");
+      return;
+    }
     setDefaultSponsorId(sponsorId);
     setAddModalOpen(true);
   };

@@ -1,19 +1,25 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
   ArrowDownRight,
   ArrowRight,
   ArrowUpRight,
   Boxes,
+  Building2,
   Calendar,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
   Clock,
   IndianRupee,
   Link2,
   Network,
   Package,
   Share2,
+  ShieldAlert,
+  ShieldCheck,
   ShoppingBag,
   ShoppingCart,
   TrendingUp,
@@ -24,6 +30,7 @@ import {
 import { useAppSelector } from "../../redux/store";
 import { useDashboardOverview } from "../../hooks/queries/useDistributorQueries";
 import type { DistributorDashboardOverview } from "../../api/distributorApi";
+import { isDistributorHubActive } from "../../utils/distributorActivation";
 
 type ReportingPeriod = "7d" | "30d" | "this_month" | "last_month";
 
@@ -47,7 +54,9 @@ const ORDER_STATUS_STYLES: Record<RecentOrderItem["status"], string> = {
 };
 
 export default function ManageDashboard() {
+  const navigate = useNavigate();
   const { user } = useAppSelector((state) => state.auth);
+  const [onboardingCollapsed, setOnboardingCollapsed] = useState(false);
   const [period, setPeriod] = useState<ReportingPeriod>("30d");
   const [customDateRange, setCustomDateRange] = useState<{
     from: string;
@@ -363,6 +372,142 @@ export default function ManageDashboard() {
           </div>
         </div>
       </section>
+
+      {/* Distributor Setup & Compliance Checklist (Shown when Profile or KYC/Activation is incomplete, modeled after ILumaaDashboard) */}
+      {(() => {
+        const isProfileDone = Boolean(
+          user?.phone &&
+            (user?.distributorProfile?.city ||
+              user?.distributorProfile?.address ||
+              user?.distributorProfile?.warehouseName ||
+              user?.businessName),
+        );
+        const kycLower = String(user?.kycStatus || "").toLowerCase();
+        const isKycDone = Boolean(
+          kycLower === "verified" || kycLower === "approved",
+        );
+        const isHubActive = isDistributorHubActive(user);
+
+        if (isProfileDone && isKycDone && isHubActive) {
+          return null;
+        }
+
+        const completedCount = (isProfileDone ? 1 : 0) + (isKycDone ? 1 : 0);
+        const progressPercent = Math.round((completedCount / 2) * 100);
+
+        return (
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-amber-200/90 dark:border-amber-900/60 shadow-2xs p-5 transition-all">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-amber-600 text-white flex items-center justify-center font-black shadow-xs shrink-0">
+                  <ShieldAlert size={20} />
+                </div>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-sm font-black text-slate-900 dark:text-white tracking-tight">
+                      Required Distributor Setup &amp; KYC Verification
+                    </h3>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                      {completedCount} of 2 Completed ({progressPercent}%)
+                    </span>
+                  </div>
+                  <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5">
+                    Complete your profile and KYC verification to activate Lock Inventory, Product Recommendations, Partner Referrals &amp; Payouts.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setOnboardingCollapsed((p) => !p)}
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition cursor-pointer self-end sm:self-auto shrink-0"
+              >
+                <span>{onboardingCollapsed ? "Expand Guide" : "Collapse"}</span>
+                {onboardingCollapsed ? (
+                  <ChevronDown size={14} />
+                ) : (
+                  <ChevronUp size={14} />
+                )}
+              </button>
+            </div>
+
+            <div className="mt-4 mb-2">
+              <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                <div
+                  className={`h-full transition-all duration-500 rounded-full ${
+                    progressPercent >= 50 ? "bg-[#004AC6]" : "bg-amber-500"
+                  }`}
+                  style={{ width: `${progressPercent}%` }}
+                />
+              </div>
+            </div>
+
+            {!onboardingCollapsed && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+                {!isProfileDone && (
+                  <div
+                    onClick={() => navigate("/profile")}
+                    className="p-4 rounded-xl border border-purple-200 dark:border-purple-900/60 bg-purple-50/30 dark:bg-purple-950/20 hover:bg-white dark:hover:bg-slate-800 hover:border-purple-400 hover:shadow-xs transition cursor-pointer group flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="w-8 h-8 rounded-lg bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 flex items-center justify-center font-bold">
+                          <Building2 size={16} />
+                        </div>
+                        <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                          Action Required
+                        </span>
+                      </div>
+                      <h4 className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-purple-700 transition">
+                        Complete Distributor Profile
+                      </h4>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                        Add your contact phone, warehouse hub name, city, and territory details.
+                      </p>
+                    </div>
+                    <div className="mt-3 pt-2 border-t border-purple-100 dark:border-purple-900/40 flex items-center justify-between text-xs font-bold text-purple-600 dark:text-purple-400">
+                      <span>Complete Profile Now</span>
+                      <ChevronRight size={14} className="group-hover:translate-x-0.5 transition" />
+                    </div>
+                  </div>
+                )}
+
+                {!isKycDone && (
+                  <div
+                    onClick={() => navigate("/kyc")}
+                    className="p-4 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/30 dark:bg-amber-950/20 hover:bg-white dark:hover:bg-slate-800 hover:border-amber-400 hover:shadow-xs transition cursor-pointer group flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 flex items-center justify-center font-bold">
+                          <ShieldCheck size={16} />
+                        </div>
+                        <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+                          {kycLower === "under_review" || kycLower === "submitted"
+                            ? "Under Review"
+                            : kycLower === "rejected"
+                              ? "Rejected — Resubmit"
+                              : "Verification Pending"}
+                        </span>
+                      </div>
+                      <h4 className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-amber-700 transition">
+                        Complete Distributor KYC
+                      </h4>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                        Submit PAN, address proof, GST details (if applicable), and bank payout account.
+                      </p>
+                    </div>
+                    <div className="mt-3 pt-2 border-t border-amber-100 dark:border-amber-900/40 flex items-center justify-between text-xs font-bold text-amber-600 dark:text-amber-400">
+                      <span>Verify KYC Now</span>
+                      <ChevronRight size={14} className="group-hover:translate-x-0.5 transition" />
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {isError && (
         <div className="rounded-2xl border border-rose-200 bg-rose-50 dark:bg-rose-950/30 dark:border-rose-900 px-4 py-3 flex items-center justify-between gap-3 text-xs text-rose-700 dark:text-rose-300">

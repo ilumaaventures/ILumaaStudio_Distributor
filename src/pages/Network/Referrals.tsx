@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
   Building2,
@@ -28,9 +28,22 @@ import { useAppSelector } from "../../redux/store";
 import type { ReferralRecord } from "../../types/distributor";
 import { formatCurrency } from "../../utils/formatters";
 import { buildDistributorJoinUrl } from "../../utils/studioLinks";
+import {
+  getDistributorActivationMessage,
+  isDistributorHubActive,
+} from "../../utils/distributorActivation";
 
 export default function Referrals() {
+  const navigate = useNavigate();
   const { user } = useAppSelector((state) => state.auth);
+  const hubActive = isDistributorHubActive(user);
+
+  const requireActiveHub = () => {
+    if (hubActive) return true;
+    toast.error(getDistributorActivationMessage(user));
+    navigate("/kyc");
+    return false;
+  };
   const {
     data: referralDashboard,
     isLoading,
@@ -161,7 +174,10 @@ export default function Referrals() {
             <button
               type="button"
               disabled={convertReferral.isPending}
-              onClick={() => convertReferral.mutate(row.original.id)}
+              onClick={() => {
+                if (!requireActiveHub()) return;
+                convertReferral.mutate(row.original.id);
+              }}
               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 text-[11px] font-bold cursor-pointer disabled:opacity-50"
               title="Place partner node into Network Tree for KYC review"
             >
@@ -191,7 +207,10 @@ export default function Referrals() {
         primaryAction={{
           label: "Invite New Partner",
           icon: UserPlus,
-          onClick: () => setInviteOpen(true),
+          onClick: () => {
+            if (!requireActiveHub()) return;
+            setInviteOpen(true);
+          },
         }}
       />
 

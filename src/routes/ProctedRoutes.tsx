@@ -18,12 +18,10 @@ export default function ProtectedRoute() {
   }
 
   const isDistributorRole = String(user?.role || "").toLowerCase() === "distributor";
-  const isUserActive =
-    user?.isActive !== false &&
-    (!user?.accountStatus || String(user.accountStatus).toLowerCase() === "active") &&
-    (!user?.status || String(user.status).toLowerCase() === "active");
+  const acct = String(user?.accountStatus || user?.status || "").toUpperCase();
+  const isBlocked = ["SUSPENDED", "TERMINATED", "BLOCKED"].includes(acct);
 
-  if (!isAuthenticated || !user || !isDistributorRole || !isUserActive) {
+  if (!isAuthenticated || !user || !isDistributorRole || isBlocked) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 

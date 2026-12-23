@@ -462,10 +462,24 @@ export interface NotificationItem {
   id: string;
   title: string;
   message: string;
-  type: "order" | "inventory" | "shipment" | "wallet" | "network" | "system";
+  type:
+    | "order"
+    | "inventory"
+    | "shipment"
+    | "wallet"
+    | "network"
+    | "system"
+    | "onboarding"
+    | "kyc"
+    | "reminder"
+    | "alert"
+    | "payment"
+    | "support";
   createdAt: string;
   read: boolean;
   link?: string;
+  actionLabel?: string;
+  priority?: "low" | "normal" | "high" | "urgent";
 }
 
 export interface RecycleBinItem {

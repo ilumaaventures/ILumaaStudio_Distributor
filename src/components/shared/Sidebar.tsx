@@ -1,3 +1,4 @@
+import { useState, useMemo } from "react";
 import { NavLink, useNavigate, Link, useLocation } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -13,6 +14,7 @@ import { useAppDispatch, useAppSelector } from "../../redux/store";
 import { logoutUser } from "../../redux/authActions";
 import { useLayoutStore } from "../../stores/useLayoutStore";
 import { DISTRIBUTOR_NAV_GROUPS } from "../../config/navigation";
+import { BASE_URL } from "../../api/baseApi";
 import iconImg from "../../assets/images/icon.png";
 
 export default function Sidebar() {
@@ -47,6 +49,23 @@ export default function Sidebar() {
     .join("")
     .slice(0, 2)
     .toUpperCase();
+
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
+
+  const avatarUrl = useMemo(() => {
+    const rawAvatar = user?.avatar;
+    if (!rawAvatar || typeof rawAvatar !== "string") return null;
+    const clean = rawAvatar.trim().replace(/\\/g, "/");
+    if (!clean) return null;
+    if (clean.startsWith("http") || clean.startsWith("data:")) return clean;
+    const base = BASE_URL
+      ? BASE_URL.endsWith("/")
+        ? BASE_URL.slice(0, -1)
+        : BASE_URL
+      : "";
+    const relative = clean.startsWith("/") ? clean : `/${clean}`;
+    return base ? `${base}${relative}` : relative;
+  }, [user?.avatar]);
 
   const handleLogout = async () => {
     try {
@@ -269,9 +288,18 @@ export default function Sidebar() {
               title="View Profile & Warehouse"
             >
               <div className="relative shrink-0">
-                <div className="w-8 h-8 rounded-lg bg-[#004AC6] flex items-center justify-center text-white text-xs font-bold shadow-2xs">
-                  {initials}
-                </div>
+                {avatarUrl && failedAvatarUrl !== avatarUrl ? (
+                  <img
+                    src={avatarUrl}
+                    alt={user?.name || "User"}
+                    className="w-8 h-8 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shadow-2xs"
+                    onError={() => setFailedAvatarUrl(avatarUrl)}
+                  />
+                ) : (
+                  <div className="w-8 h-8 rounded-lg bg-[#004AC6] flex items-center justify-center text-white text-xs font-bold shadow-2xs">
+                    {initials}
+                  </div>
+                )}
                 <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white dark:border-slate-900 bg-emerald-500" />
               </div>
 
