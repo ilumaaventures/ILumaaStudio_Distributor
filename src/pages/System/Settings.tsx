@@ -7,11 +7,9 @@ import {
   ChevronRight,
   Headset,
   Shield,
-  Warehouse,
   type LucideIcon,
 } from "lucide-react";
 import { useAppSelector } from "../../redux/store";
-import WarehouseOperationsSettings from "./settings/WarehouseOperationsSettings";
 import SecuritySettings from "./settings/SecuritySettings";
 import NotificationSettings from "./settings/NotificationSettings";
 import CommissionCalculatorSettings from "./settings/CommissionCalculatorSettings";
@@ -26,16 +24,6 @@ interface SettingModule {
 }
 
 const SETTING_MODULES: SettingModule[] = [
-  {
-    id: "warehouse",
-    title: "Warehouse & Operations",
-    description:
-      "Configure primary warehouse hub, GSTIN, same-day dispatch cutoff, low-stock thresholds, and portal theme.",
-    icon: Warehouse,
-    color:
-      "bg-blue-50 text-blue-600 border-blue-100 dark:bg-blue-950/40 dark:border-blue-900",
-  },
-
   {
     id: "security",
     title: "Security & Authentication",
@@ -92,8 +80,6 @@ export default function Settings() {
 
   const renderActiveModule = () => {
     switch (activeTab) {
-      case "warehouse":
-        return <WarehouseOperationsSettings />;
       case "security":
         return <SecuritySettings />;
       case "notifications":
